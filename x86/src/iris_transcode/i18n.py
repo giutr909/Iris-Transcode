@@ -18,7 +18,7 @@ def detect_system_language() -> str:
     """Best guess of the user's language among the supported ones (default: English)."""
     candidates: list[str] = []
     try:
-        from PySide6.QtCore import QLocale
+        from PyQt5.QtCore import QLocale
 
         candidates.append(QLocale.system().name())
     except Exception:  # noqa: BLE001

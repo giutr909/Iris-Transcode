@@ -20,7 +20,7 @@ src/iris_transcode/
 │   ├── sniffer.py         Playwright network sniffer (HLS/DASH/direct media + cookie export)
 │   ├── jobs.py            Job + JobQueue: limit (0 = unlimited), pause/resume, cancel, error codes
 │   ├── config.py, paths.py   Persistent config in the user data dir
-└── ui/                    PySide6 widgets
+└── ui/                    PyQt5 widgets (Qt 5.15)
     ├── context.py         AppContext: config, FFmpeg capabilities, job queue → Qt signals
     ├── convert_options.py Options panel (cascading container → codec → profile → pixel format)
     ├── convert_page.py / download_page.py / queue_page.py / settings_page.py

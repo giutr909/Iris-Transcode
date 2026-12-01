@@ -8,12 +8,12 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QGuiApplication, QPixmap
-from PySide6.QtWidgets import (
+from PyQt5.QtCore import Qt, QTimer
+from PyQt5.QtCore import pyqtSignal as Signal
+from PyQt5.QtGui import QGuiApplication, QPixmap
+from PyQt5.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QFormLayout,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -45,7 +45,7 @@ from ..core.jobs import Job
 from ..core.settings import ConvertSettings
 from ..core.sniffer import SniffedMedia, playwright_available
 from ..i18n import tr
-from .common import FolderPicker, Segmented, card, fill_combo, label
+from .common import FolderPicker, FormLayout, Segmented, card, fill_combo, label
 from .context import AppContext
 from .sniffer_dialog import SnifferDialog
 
@@ -102,7 +102,10 @@ class DownloadPage(QWidget):
         self.sniff_btn.clicked.connect(self._open_sniffer)
         sniff_row.addWidget(self.sniff_btn)
         sniff_row.addStretch(1)
-        outer.addLayout(sniff_row)
+        if playwright_available():  # legacy 32-bit build ships without Playwright: hide the feature
+            outer.addLayout(sniff_row)
+        else:
+            self.sniff_btn.hide()
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -148,7 +151,7 @@ class DownloadPage(QWidget):
         mode_row.addStretch(1)
         ol.addLayout(mode_row)
 
-        form = QFormLayout()
+        form = FormLayout()
         form.setHorizontalSpacing(16)
         form.setVerticalSpacing(10)
         # video

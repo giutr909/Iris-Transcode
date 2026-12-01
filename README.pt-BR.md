@@ -33,7 +33,7 @@ O que o seu FFmpeg não consegue codificar aparece desabilitado. A matriz comple
 | Pasta | Edição | Situação |
 |---|---|---|
 | [`x64/`](x64) | Windows 10/11 64 bits (PySide6 / Qt 6) | ✅ Versão atual |
-| [`x86/`](x86) | Windows 8.1+ 32 e 64 bits (PySide2 / Qt 5.15) | 🚧 Em desenvolvimento |
+| [`x86/`](x86) | Windows 8.1+ 32 e 64 bits (PyQt5 / Qt 5.15) | 🚧 Em desenvolvimento |
 
 As duas edições são cópias independentes: o trabalho em `x86/` nunca altera o app x64 já lançado.
 

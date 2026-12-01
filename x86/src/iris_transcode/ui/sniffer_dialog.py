@@ -5,9 +5,10 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 
-from PySide6.QtCore import QThread, Signal
-from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import (
+from PyQt5.QtCore import QThread
+from PyQt5.QtCore import pyqtSignal as Signal
+from PyQt5.QtGui import QGuiApplication
+from PyQt5.QtWidgets import (
     QAbstractItemView,
     QDialog,
     QHBoxLayout,

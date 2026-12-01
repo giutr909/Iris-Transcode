@@ -44,7 +44,7 @@ a = Analysis(  # noqa: F821
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["tkinter", "pytest", "ruff", "IPython", "matplotlib", "numpy"],
+    excludes=["tkinter", "pytest", "ruff", "IPython", "matplotlib", "numpy", "PySide6", "PySide2"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)  # noqa: F821

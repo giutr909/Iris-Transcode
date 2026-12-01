@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import (
+from PyQt5.QtCore import Qt, QUrl
+from PyQt5.QtGui import QDesktopServices
+from PyQt5.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
@@ -25,8 +25,9 @@ from .. import __version__
 from ..core.downloader import BROWSERS
 from ..core.errorlog import LOG_NAME
 from ..core.paths import default_output_dir
+from ..core.sniffer import playwright_available
 from ..i18n import LANGUAGES, language, tr
-from .common import FolderPicker, card, fill_combo, label
+from .common import FolderPicker, FormLayout, card, fill_combo, label
 from .context import AppContext
 from .theme import stylesheet
 
@@ -88,7 +89,7 @@ class SettingsPage(QWidget):
         l3 = c3.layout()
         l3.setContentsMargins(16, 14, 16, 14)
         l3.addWidget(label("DOWNLOAD", "section"))
-        f3 = QFormLayout()
+        f3 = FormLayout()
         f3.setHorizontalSpacing(16)
         self.cookies_browser = QComboBox()
         fill_combo(self.cookies_browser, [(b, b.capitalize() if b else "Nenhum") for b in BROWSERS], cfg.cookies_browser)
@@ -110,6 +111,8 @@ class SettingsPage(QWidget):
         f3.addRow(tr("Limite de velocidade"), self.rate)
         f3.addRow(tr("Fragmentos paralelos (HLS/DASH)"), self.frags)
         f3.addRow(tr("Navegador do “Buscar no navegador”"), self.sniff_browser)
+        if not playwright_available():  # legacy 32-bit build ships without Playwright
+            f3.setRowVisible(self.sniff_browser, False)
         l3.addLayout(f3)
         l3.addWidget(label("Cookies permitem baixar conteúdo que exige login (sua conta). No Chrome/Edge recentes, prefira Firefox ou um cookies.txt.", "muted", wrap=True))
         body.addWidget(c3)

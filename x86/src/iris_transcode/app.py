@@ -5,8 +5,9 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from PySide6.QtGui import QFont, QIcon
-from PySide6.QtWidgets import QApplication
+from PyQt5.QtCore import QCoreApplication, Qt
+from PyQt5.QtGui import QFont, QGuiApplication, QIcon
+from PyQt5.QtWidgets import QApplication
 
 from . import __version__
 from .i18n import set_language, tr
@@ -92,7 +93,7 @@ def _install_error_handling() -> Path:
         log.write(f"\n--- erro {where}\n{text}")
         app = QApplication.instance()
         if app is not None and threading.current_thread() is threading.main_thread():
-            from PySide6.QtWidgets import QMessageBox
+            from PyQt5.QtWidgets import QMessageBox
 
             QMessageBox.critical(None, tr("Iris Transcode — erro inesperado"),
                                  f"{exc_type.__name__}: {exc}\n\n{tr('Detalhes em:')}\n{log_path}")
@@ -115,6 +116,10 @@ def main(argv: list[str] | None = None) -> int:
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("IrisTranscode.IrisTranscode")
         except Exception:  # noqa: BLE001
             pass
+    # Qt 5 does not scale for high-DPI screens unless asked to (Qt 6 always does).
+    QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_EnableHighDpiScaling, True)
+    QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_UseHighDpiPixmaps, True)
+    QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication(argv)
     app.setApplicationName("Iris Transcode")
     app.setApplicationVersion(__version__)

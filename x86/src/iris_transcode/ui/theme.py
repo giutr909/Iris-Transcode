@@ -21,8 +21,8 @@ def _icons(theme: str, c: dict[str, str]) -> dict[str, str]:
 
     Drawn with QPainter (no SVG plugin needed) at 3x so they stay crisp on HiDPI screens.
     """
-    from PySide6.QtCore import QPointF, Qt
-    from PySide6.QtGui import QColor, QImage, QPainter, QPolygonF
+    from PyQt5.QtCore import QPointF, Qt
+    from PyQt5.QtGui import QColor, QImage, QPainter, QPolygonF
 
     from ..core.paths import data_dir
 
@@ -107,7 +107,7 @@ QToolTip {{ background: {c['card']}; color: {c['text']}; border: 1px solid {c['b
 QPushButton#nav {{ background: transparent; border: none; border-left: 3px solid transparent; border-radius: 0;
     text-align: left; padding: 12px 18px; color: {c['muted']}; font-size: 14px; }}
 QPushButton#nav:hover {{ background: {c['hover']}; color: {c['text']}; }}
-QPushButton#nav:checked {{ background: {c['hover']}; color: {c['text']}; border-left: 3px solid {c['accent']}; font-weight: 600; }}
+QPushButton#nav:checked {{ background: {c['hover']}; color: {c['text']}; border-left: 3px solid {c['accent']}; }}
 
 QLabel {{ background: transparent; }}
 QLabel#title {{ font-size: 22px; font-weight: 700; }}
@@ -143,7 +143,7 @@ QPushButton#primary:disabled {{ background: {c['border']}; border-color: {c['bor
 QPushButton#danger {{ color: {c['danger']}; }}
 QPushButton#flat {{ background: transparent; border: none; color: {c['accent']}; padding: 4px 8px; }}
 QPushButton#seg {{ border-radius: 0; padding: 7px 18px; background: {c['input']}; }}
-QPushButton#seg:checked {{ background: {c['accent']}; border-color: {c['accent']}; color: {c['accent_text']}; font-weight: 600; }}
+QPushButton#seg:checked {{ background: {c['accent']}; border-color: {c['accent']}; color: {c['accent_text']}; }}
 
 QCheckBox, QRadioButton {{ spacing: 8px; background: transparent; }}
 QCheckBox::indicator, QRadioButton::indicator {{ width: 16px; height: 16px; border: 1px solid {c['border']}; background: {c['input']}; }}
@@ -163,7 +163,7 @@ QProgressBar::chunk {{ background: {c['accent']}; border-radius: 6px; }}
 QTabWidget::pane {{ border: 1px solid {c['border']}; border-radius: 10px; background: {c['card']}; top: -1px; }}
 QTabBar {{ background: transparent; }}
 QTabBar::tab {{ background: transparent; color: {c['muted']}; padding: 9px 18px; border: none; border-bottom: 2px solid transparent; }}
-QTabBar::tab:selected {{ color: {c['text']}; border-bottom: 2px solid {c['accent']}; font-weight: 600; }}
+QTabBar::tab:selected {{ color: {c['text']}; border-bottom: 2px solid {c['accent']}; }}
 QTabBar::tab:hover {{ color: {c['text']}; }}
 QTabWidget QWidget#tabPage {{ background: {c['card']}; }}
 

@@ -37,6 +37,9 @@ VERSION = re.search(r'__version__\s*=\s*"([^"]+)"', (ROOT / "src" / "iris_transc
 
 BTBN = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest"
 DENO = "https://github.com/denoland/deno/releases/latest/download"
+# BtbN publishes no 32-bit Windows build; this fork runs the same scripts for win32 (with checksums).
+FFMPEG_WIN32 = "https://github.com/defisym/FFmpeg-Builds-Win32/releases/download/latest"
+FFMPEG_WIN32_ARCHIVE = "ffmpeg-n9.0-latest-win32-gpl-shared-9.0.zip"
 
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
@@ -100,13 +103,16 @@ def fetch_ffmpeg(out: Path, tmp: Path) -> None:
         log("macOS: nenhum build estático oficial com URL estável — FFmpeg não será embutido.")
         log("       O app usa o FFmpeg do Homebrew (brew install ffmpeg) ou passe --ffmpeg-dir.")
         return
-    if IS_WIN:
+    base = BTBN
+    if IS_WIN and ARCH == "x86":
+        base, archive = FFMPEG_WIN32, FFMPEG_WIN32_ARCHIVE
+    elif IS_WIN:
         archive = "ffmpeg-master-latest-win64-gpl-shared.zip"
     else:
         archive = f"ffmpeg-master-latest-{'linuxarm64' if ARCH == 'arm64' else 'linux64'}-gpl.tar.xz"
-    sums = fetch_text(f"{BTBN}/checksums.sha256")
+    sums = fetch_text(f"{base}/checksums.sha256")
     expected = next((ln.split()[0] for ln in sums.splitlines() if ln.strip().endswith(archive)), None)
-    path = download(f"{BTBN}/{archive}", tmp / archive)
+    path = download(f"{base}/{archive}", tmp / archive)
     verify(path, expected)
     extract = tmp / "ffmpeg"
     if archive.endswith(".zip"):

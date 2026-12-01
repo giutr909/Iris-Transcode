@@ -35,7 +35,8 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 #endif
-MinVersion=10.0
+; Windows 8.1 (6.3) or newer — needs the Universal C Runtime (KB2999226), installed by Windows Update.
+MinVersion=6.3
 OutputDir={#OutputDir}
 OutputBaseFilename=IrisTranscode-{#AppVersion}-windows-legacy-{#Arch}-setup
 SetupIconFile={#IconFile}

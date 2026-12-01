@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "Open-source video downloader and converter (yt-dlp + FFmpeg) with a modern, lightweight UI."
 readme = "README.md"
 license = { text = "MIT" }
-requires-python = ">=3.10"
+requires-python = ">=3.11"  # 3.11: last Python officially supporting Windows 8.1; current yt-dlp needs it
 authors = [{ name = "Iris Transcode contributors" }]
 keywords = ["video", "downloader", "converter", "ffmpeg", "yt-dlp", "hls", "prores", "dnxhr"]
 classifiers = [
@@ -18,13 +18,12 @@ classifiers = [
     "Topic :: Multimedia :: Video :: Conversion",
 ]
 dependencies = [
-    "PySide6-Essentials>=6.6",
+    "PyQt5>=5.15",  # Qt 5.15: Windows 8.1+ and 32-bit (Qt 6 needs Windows 10 64-bit)
     "yt-dlp[default]>=2025.1.1",
-    "playwright>=1.40",  # "Buscar no navegador" (drives the installed Edge/Chrome)
 ]
 
 [project.optional-dependencies]
-sniffer = []  # kept for compatibility: Playwright is now a core dependency
+sniffer = ["playwright>=1.40"]  # "Buscar no navegador" — 64-bit only (no 32-bit greenlet wheel)
 dev = ["pytest>=8", "ruff>=0.5", "pyinstaller>=6"]
 
 [project.scripts]

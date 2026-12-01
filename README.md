@@ -33,7 +33,7 @@ Options your FFmpeg build can't encode are greyed out automatically. The full ma
 | Folder | Edition | Status |
 |---|---|---|
 | [`x64/`](x64) | Windows 10/11 64-bit (PySide6 / Qt 6) | ✅ Current release |
-| [`x86/`](x86) | Windows 8.1+ 32-bit and 64-bit (PySide2 / Qt 5.15) | 🚧 In progress |
+| [`x86/`](x86) | Windows 8.1+ 32-bit and 64-bit (PyQt5 / Qt 5.15) | 🚧 In progress |
 
 The two editions are independent copies, so work on `x86/` never changes the released x64 app.
 

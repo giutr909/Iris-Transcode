@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QSignalBlocker, Qt, Signal
-from PySide6.QtWidgets import (
+from PyQt5.QtCore import QSignalBlocker, Qt
+from PyQt5.QtCore import pyqtSignal as Signal
+from PyQt5.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFileDialog,
@@ -46,7 +47,7 @@ from ..core.presets import (
 )
 from ..core.settings import ConvertSettings, quick_presets
 from ..i18n import tr
-from .common import Segmented, fill_combo, select_data, set_item_enabled
+from .common import FormLayout, Segmented, fill_combo, select_data, set_item_enabled
 from .context import AppContext
 
 
@@ -92,8 +93,8 @@ class SliderSpin(QWidget):
         return self.spin.value()
 
 
-def _form() -> QFormLayout:
-    f = QFormLayout()
+def _form() -> FormLayout:
+    f = FormLayout()
     f.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
     f.setHorizontalSpacing(16)
     f.setVerticalSpacing(10)
