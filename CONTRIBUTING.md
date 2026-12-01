@@ -13,7 +13,12 @@ python -m venv .venv && . .venv/bin/activate     # Windows: .venv\Scripts\activa
 pip install -e ".[dev]"
 ```
 
-You need FFmpeg on your `PATH` (or in `./bin`) to run the integration tests; they are skipped otherwise.
+To run the app from source on Windows, download FFmpeg (and Deno) into the edition's `bin/` folder with
+`python scripts/build.py --tools-only`, run inside `x64/` (or `x86/`). Do it again after cloning or switching
+branches. **Never commit `bin/`, `build/`, `dist/` or `release/`** — they are ignored by `.gitignore`, and FFmpeg's
+DLLs exceed GitHub's 100 MB file limit (the push is rejected).
+
+You need FFmpeg on your `PATH` (or in `bin/`) to run the integration tests; they are skipped otherwise.
 
 ## Workflow
 

@@ -115,14 +115,22 @@ The script downloads FFmpeg (BtbN full GPL build) and Deno with SHA-256 verifica
 
 This is currently the way to run Iris Transcode on Linux and macOS.
 
-Requirements: Python ≥ 3.10 and FFmpeg (on `PATH` or in `./bin`). Linux: `sudo apt install ffmpeg` (or your distro's package); macOS: `brew install ffmpeg`. On Windows, to use the same full FFmpeg build and Deno as the executable, run `python scripts/build.py --tools-only` (puts them in `./bin`).
+Requirements: Python ≥ 3.10 and FFmpeg (on `PATH` or in `x64/bin`). Linux: `sudo apt install ffmpeg` (or your distro's package); macOS: `brew install ffmpeg`.
 
 ```bash
 git clone https://github.com/giutr909/Iris-Transcode && cd Iris-Transcode/x64
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e .
+python scripts/build.py --tools-only                       # Windows: downloads FFmpeg + Deno into x64/bin
 iris-transcode                                             # or: python -m iris_transcode
 ```
+
+> **Windows — FFmpeg for running from source:** run `python scripts/build.py --tools-only` **inside `x64/`**. It
+> downloads the same full FFmpeg build and Deno that the executable bundles (SHA-256 verified) into `x64/bin`, where
+> the app finds them. `x64/bin` is not stored in Git (the files are too large), so run this again after cloning the
+> repository, after switching to a branch where the folder is missing, or to update FFmpeg (`--refresh-tools`).
+> Without it the app falls back to an FFmpeg on your `PATH`, if any. The compiled executable does not need it —
+> FFmpeg is already inside. For the 32-bit edition the same command works inside `x86/` (no Deno there).
 
 ### FFmpeg builds
 Full-featured builds (x264, x265, SVT-AV1, VP9, zimg, …) are recommended: [BtbN](https://github.com/BtbN/FFmpeg-Builds) (Windows/Linux), [gyan.dev](https://www.gyan.dev/ffmpeg/builds/), or your package manager. Tone mapping and colour conversion need the `zscale` filter (libzimg). HAP, VVC, HE-AAC and JPEG XL need FFmpeg compiled with `snappy`, `libvvenc`, `libfdk_aac` and `libjxl` respectively.
