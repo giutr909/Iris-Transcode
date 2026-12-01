@@ -23,6 +23,7 @@
 - Resoluções de 144p até **8K**, DCI 2K/4K/8K e personalizada.
 - Controle de taxa: CRF/CQ, CBR, VBR, **2-pass**, sem perdas.
 - Croma **4:2:0 / 4:2:2 / 4:4:4 / 4:4:4:4 (alfa)**, profundidade **8 / 10 / 12 / 16 / 32-bit float**, **canal alfa**.
+- Varredura: **progressiva** ou **entrelaçada (TFF / BFF)** — ex.: 1080i50 em H.264, ProRes, XDCAM, XAVC, AVC-Intra, MPEG-2 e DV; origens entrelaçadas são **desentrelaçadas** automaticamente (bwdif) quando a saída é progressiva. Codecs sem suporte a entrelaçado (HEVC, AV1, VP9, DNxHR…) mostram a opção desabilitada.
 - Cor: **Rec.709, Rec.2020, DCI-P3, sRGB**, níveis Limited/Full, **tone mapping HDR → SDR**.
 - Predefinições rápidas e predefinições próprias, salvas no app e importáveis/exportáveis em XML.
 
@@ -60,8 +61,8 @@ Opcional, em todos os casos: **Microsoft Edge ou Google Chrome** instalado, para
 | **Sistema** | Windows 8.1 ou 10, 32 bits (x86) ou 64 bits, com o Universal C Runtime (KB2999226, instalado pelo Windows Update; já vem no Windows 10) |
 | **Administrador** | Não precisa |
 | **Espaço em disco** | 4 GB livres |
-| **Processador** | x86 com SSE2, 2 núcleos ou mais |
-| **Memória RAM** | 4 GB (o máximo que um Windows 32 bits usa) |
+| **Processador** | 32 ou 64 bits, 2 núcleos com SSE2 (ex.: Intel Core 2 Duo E8400 ou AMD Athlon II X2 250) |
+| **Memória RAM** | 4 GB (o máximo que um Windows 32 bits usa; com 2 GB funciona para downloads e conversões leves) |
 | **Python / FFmpeg** | Embutidos (o Deno não; veja [Compatibilidade](#compatibilidade)) |
 | **Compilar** | Python 3.11 32 bits — veja [x86/README.md](x86/README.md) |
 
@@ -129,7 +130,7 @@ Recomenda-se um build completo (x264, x265, SVT-AV1, VP9, zimg, …): [BtbN](htt
 ## Limites e aviso legal
 
 - **DRM não é contornado.** Streams protegidos (Widevine/PlayReady/FairPlay) são informados como não suportados.
-- **O MXF exige taxa de quadros de broadcast (23,976 fps ou mais).** Origens abaixo disso (ex.: 10, 12, 15 ou 20 fps — gravações de tela, vídeos antigos da internet) falham ao converter para MXF com a taxa em *Original*, em qualquer codec e nas duas edições. Escolha 24, 25 ou 29,97 fps em *Taxa de quadros*, ou use MOV.
+- **MXF e MPEG-1/2 só aceitam taxas de quadros de broadcast (23,976–120 fps).** Com a *Taxa de quadros* em *Original*, outras taxas da origem (ex.: gravações de tela a 15 fps, vídeos da internet a 12,5 fps ou com taxa variável) são convertidas automaticamente para a taxa padrão mais próxima (15 → 30, 12,5 → 25, 29,87 → 29,97), com um aviso.
 - Indisponíveis como saída: **LXF** (o FFmpeg não tem muxer; serve como entrada) e **VC-1/WMV 9** (somente decodificação; WMV 7/8 funciona).
 - Baixe apenas conteúdo seu ou que você tenha permissão para baixar, respeitando os termos dos sites e a lei local. O uso é de sua responsabilidade.
 

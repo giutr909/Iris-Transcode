@@ -25,12 +25,17 @@ def main() -> None:
         a = ", ".join(AUDIO_CODECS[k].label for k in c.audio)
         out.append(f"| {c.label} | {', '.join('.' + e for e in c.extensions)} | {v} | {a} |")
     out += ["", "## Video codecs", "",
-            "| Codec | Encoder(s) | Rate control | Chroma | Bit depth | Alpha | Profiles |", "|---|---|---|---|---|---|---|"]
+            "| Codec | Encoder(s) | Rate control | Chroma | Bit depth | Alpha | Interlaced | Profiles |", "|---|---|---|---|---|---|---|---|"]
     for v in VIDEO_CODECS.values():
         modes = ", ".join(v.rate_modes) or "fixed by profile"
         profiles = ", ".join(p.label for p in v.profiles) or "—"
+        scan = {"native": "TFF / BFF", "preserve": "fields kept (lossless)"}.get(v.interlace, "— (deinterlaced)")
+        restricted = [f"{p.label}: {'/'.join(x.upper() if x != 'progressive' else 'progressive' for x in p.scans)}"
+                      for p in v.profiles if p.scans and v.interlace]
+        if restricted:
+            scan += " <br>" + "; ".join(restricted)
         out.append(f"| {v.label} | `{'`, `'.join(v.encoders)}` | {modes} | {', '.join(v.chromas)} | "
-                   f"{', '.join(map(str, v.depths))} | {'yes' if v.alpha else '—'} | {profiles} |")
+                   f"{', '.join(map(str, v.depths))} | {'yes' if v.alpha else '—'} | {scan} | {profiles} |")
         if v.note:
             out[-1] += f" <br>_{v.note}_"
     out += ["", "## Audio codecs", "", "| Codec | Encoder(s) | Type |", "|---|---|---|"]
@@ -43,7 +48,17 @@ def main() -> None:
     out += ["", "## Not available as output", "",
             "- **LXF** — FFmpeg can read it but has no muxer.",
             "- **VC-1 / WMV 9** — decode only; WMV 7/8 (`wmv1`/`wmv2`) can be written.",
-            "- Encoders missing from your FFmpeg build (e.g. HAP, VVC, HE-AAC, JPEG XL) are greyed out in the UI."]
+            "- Encoders missing from your FFmpeg build (e.g. HAP, VVC, HE-AAC, JPEG XL) are greyed out in the UI.",
+            "",
+            "## Scan type and frame rate",
+            "",
+            "- *Scan type* (Converter → Format and video): **Automatic** keeps the source's scan when the codec can encode",
+            "  it; **Progressive** deinterlaces interlaced sources (`bwdif`); **Interlaced TFF / BFF** encodes fields",
+            "  (field order converted with `fieldorder`; a 50p/59.94p source is woven into 25i/29.97i with `tinterlace`,",
+            "  a 25p source is flagged as PsF). Resizing interlaced video scales each field separately.",
+            "- **MXF** and **MPEG-1/2** (MPEG-1, MPEG-2, XDCAM) only accept broadcast frame rates (23.976–120 fps). With",
+            "  *Frame rate* on *Original*, other rates are converted automatically (15 → 30, 12.5 → 25, 29.87 → 29.97)",
+            "  and a notice is shown."]
     (ROOT / "docs" / "FORMATS.md").write_text("\n".join(out) + "\n", encoding="utf-8")
 
 

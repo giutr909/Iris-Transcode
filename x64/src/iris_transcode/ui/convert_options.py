@@ -38,10 +38,12 @@ from ..core.presets import (
     RATE_MODES,
     RESOLUTIONS,
     SAMPLE_RATES,
+    SCANS,
     SPEEDS,
     TONEMAPS,
     VIDEO_CODECS,
     find_option,
+    scan_choices,
     suggest_bitrate_kbps,
 )
 from ..core.settings import ConvertSettings, quick_presets
@@ -213,6 +215,14 @@ class ConvertOptions(QWidget):
         self.fps = self._combo(self._emit)
         fill_combo(self.fps, FRAME_RATES)
         f.addRow(tr("Taxa de quadros (fps)"), self.fps)
+        self.scan = self._combo(self._emit)
+        fill_combo(self.scan, SCANS)
+        self.scan.setToolTip(tr(
+            "Progressiva: quadros inteiros (web, computador, celular). Entrelaçada: dois campos por quadro, para "
+            "broadcast/TV — ex.: 1080i50 = 25 quadros (50 campos) por segundo. Origens entrelaçadas são desentrelaçadas "
+            "automaticamente quando a saída é progressiva."
+        ))
+        f.addRow(tr("Varredura"), self.scan)
 
         self.rate = self._combo(self._on_rate)
         f.addRow(tr("Controle de taxa"), self.rate)
@@ -567,6 +577,12 @@ class ConvertOptions(QWidget):
         fill_combo(self.color_model, [("yuv", "YUV"), ("rgb", "RGB")], w.color_model)
         with QSignalBlocker(self.alpha):
             self.alpha.setChecked(w.alpha)
+        allowed = scan_choices(codec, opt)
+        reason = tr("Este perfil não permite esta varredura.") if codec.interlace else tr("{c} não suporta vídeo entrelaçado.", c=codec.label)
+        for key, _label in SCANS:
+            if key != "auto":
+                set_item_enabled(self.scan, key, key in allowed, reason)
+        select_data(self.scan, w.scan if w.scan in allowed else "auto")
 
     def _populate_audio(self, w: ConvertSettings) -> None:
         c = CONTAINERS[self.container.currentData()]
@@ -655,7 +671,7 @@ class ConvertOptions(QWidget):
         encoding = codec is not None
         f.setRowVisible(self.vcodec, True)
         f.setRowVisible(self.profile, bool(encoding and codec.profiles))
-        for wdg in (self.resolution, self.custom_wrap, self.fps):
+        for wdg in (self.resolution, self.custom_wrap, self.fps, self.scan):
             f.setRowVisible(wdg, encoding)
         res = self.resolution.currentData()
         fixed = next((fx for k, _l, _h, fx in RESOLUTIONS if k == res), None)
@@ -724,6 +740,7 @@ class ConvertOptions(QWidget):
         s.custom_width, s.custom_height = self.custom_w.value(), self.custom_h.value()
         s.fit_mode = self.fit.currentData() or "fit"
         s.fps = self.fps.currentData() or "source"
+        s.scan = self.scan.currentData() or "auto"
         s.rate_mode = self.rate.currentData() or "crf"
         s.quality = self.quality.value() if VIDEO_CODECS.get(s.video_codec) and VIDEO_CODECS[s.video_codec].quality else -1
         s.bitrate_kbps = 0 if self.bitrate_auto.isChecked() else self.bitrate.value()
@@ -767,6 +784,7 @@ class ConvertOptions(QWidget):
             self.custom_h.setValue(s.custom_height)
             select_data(self.fit, s.fit_mode)
             select_data(self.fps, s.fps)
+            select_data(self.scan, s.scan)
             with QSignalBlocker(self.bitrate_auto):
                 self.bitrate_auto.setChecked(s.bitrate_kbps <= 0)
             if s.bitrate_kbps > 0:
