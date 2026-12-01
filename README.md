@@ -1,0 +1,88 @@
+# Iris Transcode
+
+**Documentation:** [User guide (pt-BR)](docs/GUIA_DO_USUARIO.md) · [User guide (en)](docs/USER_GUIDE.md) · [Error codes](docs/ERROS.md) · [Code reference](docs/API.md) · [Architecture](docs/ARCHITECTURE.md)
+
+**Open-source video downloader and converter** — a light, modern desktop app built on [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [FFmpeg](https://ffmpeg.org).
+
+🇧🇷 [Leia em Português](README.pt-BR.md)
+
+## Features
+
+**Download**
+- YouTube, X/Twitter, Instagram, TikTok, Facebook and [1000+ other sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md), plus direct file links, embeds, playlists.
+- **HLS (.m3u8), DASH (.mpd)** and similar protocols, with parallel fragment download.
+- **Browser sniffer** for players that build their stream URL dynamically with JavaScript: Iris Transcode opens the page in your real Edge/Chrome (via Playwright), you press play, and every HLS/DASH/MP4 request is listed so you can download it (cookies and headers are forwarded).
+- Quality picker (144p → 8K), audio-only (MP3, WAV, AIFF, OGG Vorbis, M4A, Opus, FLAC — every bitrate/quality, sample rate and channels), subtitles, thumbnail, metadata, cookies from your browser, proxy, rate limit.
+- Optional **convert after download** using the Converter settings.
+
+**Convert** (local files or downloads)
+- Containers: MP4/M4V, MOV, MKV, MXF, AVI, WebM, MPEG-TS/PS (.ts .mts .m2ts .mpg .vob), FLV/F4V, OGG/OGV, WMV/ASF, GXF, DV, 3GP, WAV, AIFF, FLAC, MP3, AAC/M4A, OPUS.
+- Video: ProRes (Proxy → 4444 XQ), DNxHD/DNxHR (LB/SQ/HQ/HQX/444), CineForm, H.264, H.265, H.266/VVC, AV1, VP8/VP9, XDCAM HD422/HD35, XAVC (Intra / Long GOP), AVC-Intra, HAP/HAP Q/HAP Alpha, QuickTime Animation, uncompressed YUV/RGB, FFV1, MPEG-1/2, DV/DVCPRO, MJPEG, Xvid/DivX, WMV, Theora, PNG/TIFF video.
+- Audio: PCM 16/24/32f, FLAC, ALAC, MP3, AAC-LC, HE-AAC, AC3, E-AC3, TrueHD, Opus, Vorbis (+ WMA, MP2).
+- Images / sequences: JPEG, JPEG XL, PNG, WebP, TIFF, BMP, DPX, OpenEXR, TGA — single frame or full sequence.
+- Resolutions: 144p … 4K UHD … **8K UHD**, DCI 2K/4K/8K, custom; fit/crop/stretch.
+- Rate control: CRF/CQ, CBR, VBR, **2-pass**, lossless; speed presets; bitrate with automatic suggestion.
+- Chroma **4:2:0 / 4:2:2 / 4:4:4 / 4:4:4:4 (alpha)**, bit depth **8 / 10 / 12 / 16 / 32-bit float**, **alpha channel**.
+- Colour: **Rec.709, Rec.2020, DCI-P3, sRGB**, Limited/Full range, **HDR → SDR tone mapping** (Hable, Mobius, Reinhard…).
+- Quick presets plus your own presets, saved in the app and importable/exportable as XML.
+
+Options your FFmpeg build can't encode are greyed out automatically. The full matrix is in [docs/FORMATS.md](docs/FORMATS.md).
+
+## Download (ready-to-run app)
+
+Grab a build from [Releases](https://github.com/OWNER/iris-transcode/releases) — no Python needed; FFmpeg and Deno are bundled (Windows/Linux):
+
+| OS | File |
+|---|---|
+| Windows 10/11 (x64) | `IrisTranscode-<ver>-windows-x64-setup.exe` (installer, no admin) or `…-windows-x64.zip` (portable: extract and run `IrisTranscode.exe`) |
+| Ubuntu 22.04+ / Debian 12+ | `iris-transcode_<ver>_amd64.deb` (`sudo apt install ./iris-transcode_*.deb`) or `…-linux-x64.tar.gz` |
+| macOS 11+ (Apple Silicon) | `IrisTranscode-<ver>-macos-arm64.dmg` — needs `brew install ffmpeg`; first launch: right-click → Open (unsigned app) |
+
+### Building the executable
+
+```bash
+pip install -e . "pyinstaller>=6" pillow
+python scripts/build.py          # output in ./release
+```
+
+The script downloads FFmpeg (BtbN full GPL build) and Deno with SHA-256 verification, runs PyInstaller ([packaging/iris-transcode.spec](packaging/iris-transcode.spec)), smoke-tests the result (`Iris Transcode --self-test`) and packages for the current OS: Inno Setup installer + zip on Windows, `.dmg` on macOS, `.deb` + `.tar.gz` on Linux. Each OS must be built on itself — [release.yml](.github/workflows/release.yml) builds all three when a `v*` tag is pushed (or via *Actions → Release → Run workflow*).
+
+## Install from source
+
+Requirements: Python ≥ 3.10. To use the same full FFmpeg build and Deno as the executable, run `python scripts/build.py --tools-only` (puts them in `./bin`).
+
+```bash
+git clone https://github.com/OWNER/iris-transcode && cd iris-transcode
+python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -e .
+iris-transcode                                             # or: python -m iris_transcode
+```
+
+### FFmpeg builds
+Full-featured builds (x264, x265, SVT-AV1, VP9, zimg, …) are recommended: [BtbN](https://github.com/BtbN/FFmpeg-Builds) (Windows/Linux), [gyan.dev](https://www.gyan.dev/ffmpeg/builds/), or your package manager. Tone mapping and colour conversion need the `zscale` filter (libzimg). HAP, VVC, HE-AAC and JPEG XL need FFmpeg compiled with `snappy`, `libvvenc`, `libfdk_aac` and `libjxl` respectively.
+
+## Limits & legal
+
+- **DRM is not circumvented.** Widevine/PlayReady/FairPlay-protected streams are reported as unsupported.
+- Not available as output: **LXF** (FFmpeg has no muxer; it can be used as input) and **VC-1/WMV 9** (decode only; WMV 7/8 supported).
+- Download only content you own or have permission to download, and respect each site's terms and your local laws. You are responsible for how you use this tool.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+ruff check src tests
+pytest                       # ~120 tests; FFmpeg integration tests are skipped if FFmpeg is missing
+python scripts/gen_formats_doc.py
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Build a Windows executable with:
+
+```bash
+pip install -e ".[dev]"
+pyinstaller --noconfirm --windowed --name IrisTranscode --collect-all yt_dlp packaging/entry.py
+```
+
+## License
+
+[MIT](LICENSE). Iris Transcode calls FFmpeg as an external program and uses yt-dlp (Unlicense) and PySide6 (LGPL) as libraries; their licenses apply to those components.

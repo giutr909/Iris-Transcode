@@ -1,0 +1,126 @@
+# Iris Transcode — User guide
+
+Iris Transcode downloads video and audio from the web (YouTube, X/Twitter, Instagram, TikTok, Facebook, HLS/DASH links
+and many more sites) and converts media files between formats. Everything runs on your computer; FFmpeg and yt-dlp are
+bundled. *Versão em português: [GUIA_DO_USUARIO.md](GUIA_DO_USUARIO.md).*
+
+Other documents: [Error codes](ERROS.md) · [Code reference](API.md) · [Architecture](ARCHITECTURE.md) ·
+[Supported formats](FORMATS.md)
+
+## 1. Install
+
+| System | File | How |
+|---|---|---|
+| Windows 10/11 | `IrisTranscode-<ver>-windows-x64-setup.exe` | Run the installer (no admin rights needed). |
+| Windows (portable) | `IrisTranscode-<ver>-windows-x64.zip` | Extract and run `IrisTranscode.exe`. |
+| Ubuntu/Debian | `iris-transcode_<ver>_amd64.deb` | `sudo apt install ./iris-transcode_*.deb` |
+| macOS | `IrisTranscode-<ver>-macos-arm64.dmg` | Drag to Applications; needs `brew install ffmpeg`. |
+
+**Coming from OpenDL?** Iris Transcode is OpenDL's new name. On Windows the installer removes the old OpenDL install,
+and your settings are copied over on first launch.
+
+## 2. The window
+
+| Page | Purpose |
+|---|---|
+| **Download** | Paste a link and download the video or just the audio. |
+| **Convert** | Convert files already on your computer. |
+| **Queue** | Follow, pause, resume, restart and cancel downloads and conversions. |
+| **Settings** | Output folder, language, theme, simultaneous tasks, closing behaviour, cookies, proxy, error log. |
+
+Number fields have **▲▼ arrows**; drop-down boxes have a **“…”** button. Drop files anywhere on the window to open
+them in **Convert**.
+
+## 3. Download
+
+1. Copy the video address, click **Paste**.
+2. *(Optional)* **Analyze** shows title, duration, thumbnail and the available formats.
+3. Choose **Video** or **Audio only** and the options.
+4. Click **Download** — the task goes to the **Queue**.
+
+Analyzing is optional: **Download** starts immediately (and cancels an analysis in progress); the queue picks up the
+real title once it is known.
+
+**Video mode** — *Quality* (144p to 8K or best available), *Container* (Automatic, MP4, MKV, WebM) and, after
+analyzing, *Specific format*.
+
+**Audio-only mode**
+
+| Format | Qualities |
+|---|---|
+| MP3 | CBR 8–320 kbps, VBR V0–V9 |
+| WAV | PCM 8/16/24/32-bit integer, 32/64-bit float (RF64 above 4 GB) |
+| AIFF | PCM 8/16/24/32-bit integer, 32/64-bit float (AIFF-C) |
+| OGG (Vorbis) | Quality Q-1–Q10 or ABR 32–500 kbps |
+| M4A (AAC) | 32–320 kbps |
+| Opus | 6–510 kbps (256 kbps max in mono; Opus always plays at 48 kHz) |
+| FLAC | 16 or 24-bit, compression 0/5/8 |
+| Original | Keep the site's audio, no re-encoding |
+
+Plus *Sample rate* and *Channels* (Original, Stereo, Mono).
+
+**Other options** — subtitles (with *Embed*), thumbnail, metadata, whole playlist, HLS via FFmpeg, convert after
+downloading, output folder, and **Find in browser** for protected/dynamic players.
+
+**Repeated downloads are never overwritten:** `My video.mp4`, then `My video(2).mp4` … `My video(5).mp4`.
+
+## 4. Convert
+
+Add files (drag & drop or **Add…**), pick a preset or adjust the tabs (*Format & video*, *Audio*, *Image*, *Color*),
+choose the output folder and click **Convert**. Output kinds: *Video / Audio*, *Image sequence*, *Image*.
+
+**Presets (XML)** — the **“…”** button next to *Presets…* lets you **save the current settings as a preset**,
+**import** and **export** presets as XML (to back them up or move them to another PC) and **delete** a saved preset.
+Your presets appear with a ★. Format:
+
+```xml
+<IrisTranscodePresets version="1">
+  <Preset name="YouTube 1080p" description="MP4 · h264 · aac">
+    <Setting name="container" type="str">mp4</Setting>
+    <Setting name="quality" type="int">21</Setting>
+  </Preset>
+</IrisTranscodePresets>
+```
+
+## 5. Queue
+
+Double-click a finished item to play it, or a failed one to read the full error. **Right-click menu:**
+
+| Action | What it does |
+|---|---|
+| ▶ Play | Opens the file in the default player. |
+| Show in File Explorer | Opens the folder with the file selected. |
+| **Pause / Resume** | One entry that follows the item's state: *Pause* on active items, *Resume* on paused ones. A paused task that has not started waits in the queue. |
+| Restart | Runs the task again (a running task is stopped and re-queued). |
+| Cancel | Stops the task. |
+| Clear | Removes finished tasks from the list. |
+
+Several rows can be selected at once. Buttons: *Cancel selected*, *Show file*, **Clear errors**, *Clear finished*.
+
+Pausing holds a download's transfer, and freezes FFmpeg during conversions (it continues from the same point).
+
+## 6. Settings
+
+| Option | Default | Meaning |
+|---|---|---|
+| Default output folder | your **Downloads** folder | Where files are saved. |
+| Language | system language | Português (Brasil), English, Español — applied immediately. |
+| Theme | Dark | Dark or Light. |
+| Simultaneous tasks | 4 | How many tasks run at once. **0 = no limit.** |
+| When closing the window | Ask | Ask, Minimize to tray, or Quit. |
+| Browser cookies / cookies file | — | Use your login for content that requires an account. |
+| Proxy, speed limit, parallel fragments | — | Network options. |
+| **Save an error log as TXT** | off | Appends every error to `IrisTranscode-erros.txt` in the chosen folder. |
+
+## 7. Closing and running in the background
+
+When you close the window you can **Minimize (background)** — downloads keep going, an icon stays in the system tray
+(click to reopen; right-click for *Open*, *Show queue*, *Quit*) and you get a notification when each task ends — or
+**Quit**. Tick *Remember my choice* to stop asking (change it later in Settings).
+
+## 8. Errors
+
+Every failure shows a code, the message and a possible cause, e.g. `[DL-108] Access denied by the site (403).` The
+Queue's *Status* column shows `Error DL-108`. All codes: [ERROS.md](ERROS.md). With the error log on, each entry records
+title, link, timecode (media duration and the approximate point of failure), start and error date/time, code, message,
+possible cause and technical detail.
