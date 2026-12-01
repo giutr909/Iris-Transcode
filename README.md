@@ -23,6 +23,7 @@
 - Resolutions: 144p … 4K UHD … **8K UHD**, DCI 2K/4K/8K, custom; fit/crop/stretch.
 - Rate control: CRF/CQ, CBR, VBR, **2-pass**, lossless; speed presets; bitrate with automatic suggestion.
 - Chroma **4:2:0 / 4:2:2 / 4:4:4 / 4:4:4:4 (alpha)**, bit depth **8 / 10 / 12 / 16 / 32-bit float**, **alpha channel**.
+- Scan type: **progressive** or **interlaced (TFF / BFF)** — e.g. 1080i50 in H.264, ProRes, XDCAM, XAVC, AVC-Intra, MPEG-2 and DV; interlaced sources are **deinterlaced** automatically (bwdif) for progressive output. Codecs without interlaced support (HEVC, AV1, VP9, DNxHR…) show the option greyed out.
 - Colour: **Rec.709, Rec.2020, DCI-P3, sRGB**, Limited/Full range, **HDR → SDR tone mapping** (Hable, Mobius, Reinhard…).
 - Quick presets plus your own presets, saved in the app and importable/exportable as XML.
 
@@ -129,7 +130,7 @@ Full-featured builds (x264, x265, SVT-AV1, VP9, zimg, …) are recommended: [Btb
 ## Limits & legal
 
 - **DRM is not circumvented.** Widevine/PlayReady/FairPlay-protected streams are reported as unsupported.
-- **MXF needs a broadcast frame rate (23.976 fps or more).** Sources below that (e.g. 10, 12, 15 or 20 fps — screen recordings, old web videos) fail when converted to MXF with the frame rate left on *Original*, in every codec and both editions. Pick 24, 25 or 29.97 fps in *Frame rate*, or use MOV.
+- **MXF and MPEG-1/2 only accept broadcast frame rates (23.976–120 fps).** With *Frame rate* on *Original*, other source rates (e.g. 15 fps screen recordings, 12.5 fps or variable-rate web videos) are converted automatically to the nearest standard rate (15 → 30, 12.5 → 25, 29.87 → 29.97) and a notice is shown.
 - Not available as output: **LXF** (FFmpeg has no muxer; it can be used as input) and **VC-1/WMV 9** (decode only; WMV 7/8 supported).
 - Download only content you own or have permission to download, and respect each site's terms and your local laws. You are responsible for how you use this tool.
 

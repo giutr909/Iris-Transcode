@@ -22,6 +22,7 @@ class ConvertSettings:
     custom_height: int = 0
     fit_mode: str = "fit"  # fixed-size outputs: fit (letterbox) | crop | stretch
     fps: str = "source"
+    scan: str = "auto"  # auto (keep the source's) | progressive | tff | bff (interlaced)
     rate_mode: str = "crf"
     quality: int = -1  # -1: codec default
     bitrate_kbps: int = 0  # 0: automatic suggestion
