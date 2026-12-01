@@ -34,7 +34,7 @@ iris-transcode = "iris_transcode.app:main"
 iris-transcode-gui = "iris_transcode.app:main"
 
 [project.urls]
-Homepage = "https://github.com/OWNER/iris-transcode"
+Homepage = "https://github.com/giutr909/Iris-Transcode"
 
 [tool.hatch.version]
 path = "src/iris_transcode/__init__.py"

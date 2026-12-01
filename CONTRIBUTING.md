@@ -19,10 +19,15 @@ You need FFmpeg on your `PATH` (or in `./bin`) to run the integration tests; the
 4. If you add a codec/container/profile, add a case to `tests/test_integration.py` (`VIDEO_CASES`) and run `python scripts/gen_formats_doc.py`.
 5. Open a pull request describing what changed and how you tested it.
 
+## Testing on Linux and macOS
+
+Only the Windows build has been released and tested so far. If you can, run `python scripts/build.py` on Linux or
+macOS, try the resulting package and open an issue with what worked and what didn't (OS version, FFmpeg version, logs).
+
 ## Scope
 
 Iris Transcode does not accept contributions that circumvent DRM or other technical protection measures.
 
 ## Style
 
-Python ≥ 3.10, type hints, `ruff` defaults from `pyproject.toml` (line length 120). UI strings are currently pt-BR; an i18n layer is a welcome contribution.
+Python ≥ 3.10, type hints, `ruff` defaults from `pyproject.toml` (line length 120). UI strings are written in Portuguese in the code and translated through `tr()` (`i18n.py` / `i18n_data.py`); new strings need English and Spanish entries.

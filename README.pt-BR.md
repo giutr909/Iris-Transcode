@@ -30,15 +30,19 @@ O que o seu FFmpeg não consegue codificar aparece desabilitado. A matriz comple
 
 ## Download (executável pronto)
 
-Baixe em [Releases](https://github.com/OWNER/iris-transcode/releases) — não precisa instalar Python, e o FFmpeg e o Deno já vêm embutidos (Windows/Linux):
+Baixe em [Releases](https://github.com/giutr909/Iris-Transcode/releases) — não precisa instalar Python; o FFmpeg e o Deno já vêm embutidos.
 
-| Sistema | Arquivo |
-|---|---|
-| Windows 10/11 (x64) | `IrisTranscode-<versão>-windows-x64-setup.exe` (instalador, sem admin) ou `…-windows-x64.zip` (portátil: extraia e rode `IrisTranscode.exe`) |
-| Ubuntu 22.04+ / Debian 12+ | `iris-transcode_<versão>_amd64.deb` (`sudo apt install ./iris-transcode_*.deb`) ou `…-linux-x64.tar.gz` |
-| macOS 11+ (Apple Silicon) | `IrisTranscode-<versão>-macos-arm64.dmg` — requer `brew install ffmpeg`; na primeira vez abra com botão direito → Abrir (app não assinado) |
+| Sistema | Situação | Arquivo |
+|---|---|---|
+| Windows 10/11 (x64) | ✅ Disponível e testado | `IrisTranscode-<versão>-windows-x64-setup.exe` (instalador, sem admin) ou `…-windows-x64.zip` (portátil: extraia e rode `IrisTranscode.exe`) |
+| Linux (x64) | 🚧 Ainda não lançado | — |
+| macOS (Apple Silicon) | 🚧 Ainda não lançado | — |
 
 > No Windows, o SmartScreen pode avisar "editor desconhecido" porque o executável não é assinado digitalmente: clique em **Mais informações → Executar assim mesmo**.
+
+**Linux e macOS:** o código é multiplataforma (a CI roda os testes em Ubuntu, Windows e macOS) e o script de build já
+tem alvos `.deb` / `.tar.gz` / `.dmg`, mas nenhum executável para esses sistemas foi publicado nem testado ainda. Por
+enquanto, rode a partir do código (abaixo). Ajuda com testes é bem-vinda — veja [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Gerar o executável
 
@@ -47,18 +51,23 @@ pip install -e . "pyinstaller>=6" pillow
 python scripts/build.py          # resultado em ./release
 ```
 
-O script baixa FFmpeg (build GPL completo do BtbN) e Deno com verificação SHA-256, roda o PyInstaller ([packaging/iris-transcode.spec](packaging/iris-transcode.spec)), testa o executável (`Iris Transcode --self-test`) e gera os pacotes do sistema atual: instalador Inno Setup + zip no Windows, `.dmg` no macOS, `.deb` + `.tar.gz` no Linux. Cada sistema precisa ser compilado nele mesmo — o workflow [release.yml](.github/workflows/release.yml) faz os três ao publicar uma tag `v*` (ou manualmente em *Actions → Release → Run workflow*).
+O script baixa FFmpeg (build GPL completo do BtbN) e Deno com verificação SHA-256, roda o PyInstaller ([packaging/iris-transcode.spec](packaging/iris-transcode.spec)), testa o executável (`IrisTranscode --self-test`) e empacota para o sistema atual: instalador Inno Setup + zip no Windows (o único alvo testado até agora). Os alvos `.deb` + `.tar.gz` (Linux) e `.dmg` (macOS) existem, mas são **experimentais e não testados**; no macOS o FFmpeg não é baixado — use `--ffmpeg-dir` ou o app usará o `ffmpeg` do Homebrew. Cada sistema precisa ser compilado nele mesmo — o workflow [release.yml](.github/workflows/release.yml) roda o build nos três ao publicar uma tag `v*` (ou manualmente em *Actions → Release → Run workflow*).
 
 ## Instalação a partir do código
 
-Requisitos: Python ≥ 3.10. Para usar o mesmo FFmpeg completo e o Deno do executável, rode `python scripts/build.py --tools-only` (coloca tudo em `./bin`).
+Por enquanto, esta é a forma de usar o Iris Transcode no Linux e no macOS.
+
+Requisitos: Python ≥ 3.10 e FFmpeg (no `PATH` ou em `./bin`). Linux: `sudo apt install ffmpeg` (ou o pacote da sua distro); macOS: `brew install ffmpeg`. No Windows, para usar o mesmo FFmpeg completo e o Deno do executável, rode `python scripts/build.py --tools-only` (coloca tudo em `./bin`).
 
 ```bash
-git clone https://github.com/OWNER/iris-transcode && cd iris-transcode
+git clone https://github.com/giutr909/Iris-Transcode && cd Iris-Transcode
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e .
 iris-transcode                                             # ou: python -m iris_transcode
 ```
+
+### Builds do FFmpeg
+Recomenda-se um build completo (x264, x265, SVT-AV1, VP9, zimg, …): [BtbN](https://github.com/BtbN/FFmpeg-Builds) (Windows/Linux), [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) ou o gerenciador de pacotes. Tone mapping e conversão de cor exigem o filtro `zscale` (libzimg). HAP, VVC, HE-AAC e JPEG XL exigem FFmpeg compilado com `snappy`, `libvvenc`, `libfdk_aac` e `libjxl`, respectivamente.
 
 ## Limites e aviso legal
 
@@ -71,11 +80,13 @@ iris-transcode                                             # ou: python -m iris_
 ```bash
 pip install -e ".[dev]"
 ruff check src tests
-pytest
+pytest                              # testes de integração com FFmpeg são pulados se ele não estiver instalado
+python scripts/gen_formats_doc.py   # regenera docs/FORMATS.md
+python scripts/gen_docs.py          # regenera docs/API.md e docs/ERROS.md
 ```
 
 Veja [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licença
 
-[MIT](LICENSE). O Iris Transcode chama o FFmpeg como programa externo e usa yt-dlp (Unlicense) e PySide6 (LGPL) como bibliotecas.
+O código do Iris Transcode está sob a [licença MIT](LICENSE). Ele chama o FFmpeg como programa externo e usa yt-dlp (Unlicense), PySide6/Qt (LGPL v3) e Playwright (Apache 2.0) como bibliotecas. Os executáveis prontos também incluem um build **GPL** do FFmpeg e outros componentes de terceiros, cada um com sua licença — veja [THIRD_PARTY_NOTICES.txt](packaging/THIRD_PARTY_NOTICES.txt).

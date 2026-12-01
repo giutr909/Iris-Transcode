@@ -283,7 +283,7 @@ def package_linux(app: Path, installer: bool) -> list[Path]:
                 "Depends: libegl1, libgl1, libxkbcommon0, libxkbcommon-x11-0, libfontconfig1, libdbus-1-3, "
                 "libxcb-cursor0, libxcb-icccm4, libxcb-keysyms1, libxcb-shape0\n"
                 "Maintainer: Iris Transcode contributors <noreply@github.com>\n"
-                "Homepage: https://github.com/OWNER/iris-transcode\n"
+                "Homepage: https://github.com/giutr909/Iris-Transcode\n"
                 "Description: Open-source video downloader and converter\n"
                 " Downloads from YouTube, X, Instagram, TikTok, Facebook, HLS/DASH and more (yt-dlp)\n"
                 " and converts to professional formats (FFmpeg): ProRes, DNxHR, H.264/H.265, AV1...\n"

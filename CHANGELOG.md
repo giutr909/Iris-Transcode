@@ -25,5 +25,6 @@
 - Spin boxes show up/down arrows; combo boxes show a "…" button.
 - Initial release: yt-dlp downloader (HLS/DASH, playlists, cookies), browser sniffer, FFmpeg converter with the full
   container/codec/colour/alpha option matrix, image sequences, job queue, dark/light UI.
-- Standalone builds (`scripts/build.py`): Windows installer + portable zip, macOS .dmg, Linux .deb/.tar.gz,
-  with FFmpeg and Deno (YouTube JS runtime) bundled; `--self-test` flag; app icon.
+- Standalone builds (`scripts/build.py`): Windows installer + portable zip with FFmpeg and Deno (YouTube JS
+  runtime) bundled; `--self-test` flag; app icon. Linux .deb/.tar.gz and macOS .dmg targets exist in the script but
+  are experimental — not released or tested yet.

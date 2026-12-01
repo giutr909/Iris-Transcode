@@ -1,8 +1,8 @@
 # Iris Transcode — Guia do usuário
 
 O Iris Transcode baixa vídeos e áudios da internet (YouTube, X/Twitter, Instagram, TikTok, Facebook, links HLS/DASH e
-muitos outros sites) e converte arquivos de mídia entre formatos. Tudo roda no seu computador, com o FFmpeg e o yt-dlp
-já incluídos.
+muitos outros sites) e converte arquivos de mídia entre formatos. Tudo roda no seu computador; na versão para Windows o
+FFmpeg e o yt-dlp já vêm incluídos.
 
 **Sumário**
 
@@ -27,8 +27,9 @@ Outros documentos: [Códigos de erro](ERROS.md) · [Referência do código](API.
 |---|---|---|
 | Windows 10/11 | `IrisTranscode-<versão>-windows-x64-setup.exe` | Execute e siga o assistente (não precisa de administrador). |
 | Windows (portátil) | `IrisTranscode-<versão>-windows-x64.zip` | Extraia e abra `IrisTranscode.exe`. |
-| Ubuntu/Debian | `iris-transcode_<versão>_amd64.deb` | `sudo apt install ./iris-transcode_*.deb` |
-| macOS | `IrisTranscode-<versão>-macos-arm64.dmg` | Arraste para Aplicativos; requer `brew install ffmpeg`. |
+
+**Linux e macOS:** ainda não há executável pronto lançado nem testado para esses sistemas. É possível rodar o Iris
+Transcode a partir do código (Python ≥ 3.10 + FFmpeg) — veja [Instalação a partir do código](../README.pt-BR.md#instalação-a-partir-do-código).
 
 **Vindo do OpenDL?** O Iris Transcode é o novo nome do OpenDL. No Windows, o instalador remove a instalação antiga do
 OpenDL automaticamente, e na primeira execução suas configurações são copiadas da pasta antiga.
@@ -300,6 +301,6 @@ do navegador em que você está logado no site. No Chrome/Edge recentes, prefira
 
 **Conteúdo com DRM (DL-103).** Netflix, Prime Video, Disney+ etc. são criptografados e não podem ser baixados.
 
-**Onde ficam as configurações?** Windows: `%APPDATA%\Iris Transcode\config.json`; macOS:
-`~/Library/Application Support/Iris Transcode`; Linux: `~/.config/Iris Transcode`. Apagar o arquivo volta tudo ao
+**Onde ficam as configurações?** Windows: `%APPDATA%\Iris Transcode\config.json`; macOS
+(rodando do código): `~/Library/Application Support/Iris Transcode`; Linux (rodando do código): `~/.config/Iris Transcode`. Apagar o arquivo volta tudo ao
 padrão.

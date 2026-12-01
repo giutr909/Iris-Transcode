@@ -1,8 +1,8 @@
 # Iris Transcode — User guide
 
 Iris Transcode downloads video and audio from the web (YouTube, X/Twitter, Instagram, TikTok, Facebook, HLS/DASH links
-and many more sites) and converts media files between formats. Everything runs on your computer; FFmpeg and yt-dlp are
-bundled. *Versão em português: [GUIA_DO_USUARIO.md](GUIA_DO_USUARIO.md).*
+and many more sites) and converts media files between formats. Everything runs on your computer; in the Windows build
+FFmpeg and yt-dlp are bundled. *Versão em português: [GUIA_DO_USUARIO.md](GUIA_DO_USUARIO.md).*
 
 Other documents: [Error codes](ERROS.md) · [Code reference](API.md) · [Architecture](ARCHITECTURE.md) ·
 [Supported formats](FORMATS.md)
@@ -13,8 +13,9 @@ Other documents: [Error codes](ERROS.md) · [Code reference](API.md) · [Archite
 |---|---|---|
 | Windows 10/11 | `IrisTranscode-<ver>-windows-x64-setup.exe` | Run the installer (no admin rights needed). |
 | Windows (portable) | `IrisTranscode-<ver>-windows-x64.zip` | Extract and run `IrisTranscode.exe`. |
-| Ubuntu/Debian | `iris-transcode_<ver>_amd64.deb` | `sudo apt install ./iris-transcode_*.deb` |
-| macOS | `IrisTranscode-<ver>-macos-arm64.dmg` | Drag to Applications; needs `brew install ffmpeg`. |
+
+**Linux and macOS:** no ready-made executable has been released or tested for these systems yet. You can run Iris
+Transcode from source (Python ≥ 3.10 + FFmpeg) — see [Install from source](../README.md#install-from-source).
 
 **Coming from OpenDL?** Iris Transcode is OpenDL's new name. On Windows the installer removes the old OpenDL install,
 and your settings are copied over on first launch.
