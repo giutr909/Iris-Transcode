@@ -51,8 +51,8 @@ Optional, in every case: **Microsoft Edge or Google Chrome** installed, to use t
 | **OS** | Windows 8.1 or 10, 32-bit (x86) or 64-bit, with the Universal C Runtime (KB2999226, installed by Windows Update; already part of Windows 10) |
 | **Admin rights** | Not needed |
 | **Disk space** | 4 GB free |
-| **CPU** | x86 processor with SSE2, 2 cores or more |
-| **RAM** | 4 GB (the most a 32-bit Windows can use) |
+| **CPU** | 32 or 64-bit, 2 cores with SSE2 (e.g. Intel Core 2 Duo E8400 or AMD Athlon II X2 250) |
+| **RAM** | 4 GB (the most a 32-bit Windows can use; 2 GB works for downloads and light conversions) |
 | **Python / FFmpeg** | Bundled (Deno is not; see [Compatibility](#compatibility)) |
 | **Build from source** | 32-bit Python 3.11 — see [x86/README.md](x86/README.md) |
 
