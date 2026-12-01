@@ -1,6 +1,18 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.2.1 — unreleased
+- New **32-bit / legacy edition** for Windows 8.1 and 10 (x86 and x64), in `x86/` (PyQt5 / Qt 5.15, Python 3.11,
+  32-bit FFmpeg); installs as *Iris Transcode Legacy* next to the main edition. The main edition moved to `x64/`.
+- Converter: new **Scan type** option — Automatic (keep the source's), Progressive, Interlaced TFF / BFF. Interlaced
+  encoding for H.264, ProRes, XDCAM, XAVC, AVC-Intra, MPEG-2 and DV (fields kept losslessly in FFV1 / uncompressed /
+  QuickTime Animation / PNG / TIFF); interlaced sources are deinterlaced (bwdif) for progressive output, field order
+  is converted when needed, 50p/59.94p sources are woven into 25i/29.97i, and resizing keeps the fields apart.
+  The source's scan type is detected from its frames. Unsupported choices are greyed out with the reason.
+- Fixed: the *DVCPRO HD 1080i50* profile produced progressive video; it is now interlaced (TFF).
+- Fixed: converting to **MXF** (any codec) or **MPEG-1/2/XDCAM** failed when the source had a non-broadcast frame
+  rate (e.g. 15 fps); the rate is now converted automatically to the nearest standard one, with a notice.
+
+## 0.2.0
 - Renamed the project to **Iris Transcode** (package `iris_transcode`, executable `IrisTranscode`, installers
   `IrisTranscode-<ver>-…`). The Windows installer removes an old OpenDL install; settings are copied on first run.
 - Queue: **Pause / Resume** in the right-click menu (one entry that follows the item's state); paused queued tasks

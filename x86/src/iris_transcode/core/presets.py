@@ -23,6 +23,8 @@ class Option:
     chromas: tuple[str, ...] | None = None
     depths: tuple[int, ...] | None = None
     alpha: bool | None = None
+    # Scan types this profile allows ("progressive", "tff", "bff"); None: whatever the codec allows.
+    scans: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -98,6 +100,20 @@ FRAME_RATES: tuple[tuple[str, str], ...] = (
     ("120", "120"),
 )
 
+# Scan type of the output. "auto" keeps the source's scan when the codec can encode it.
+SCANS: tuple[tuple[str, str], ...] = (
+    ("auto", "Automático (manter a da origem)"),
+    ("progressive", "Progressiva"),
+    ("tff", "Entrelaçada — campo superior primeiro (TFF)"),
+    ("bff", "Entrelaçada — campo inferior primeiro (BFF)"),
+)
+
+# Frame rates that broadcast formats accept (MXF, MPEG-1/2 video): (rate, key used in FRAME_RATES).
+STANDARD_FPS: tuple[tuple[float, str], ...] = (
+    (24000 / 1001, "23.976"), (24.0, "24"), (25.0, "25"), (30000 / 1001, "29.97"), (30.0, "30"),
+    (48.0, "48"), (50.0, "50"), (60000 / 1001, "59.94"), (60.0, "60"), (120.0, "120"),
+)
+
 COLOR_SPACES: tuple[tuple[str, str], ...] = (
     ("auto", "Automático (manter origem)"),
     ("rec709", "Rec.709"),
@@ -165,6 +181,9 @@ class VideoCodec:
     # Explicit (opaque, alpha) pixel formats when the generic resolver is not enough.
     fixed_pix: tuple[str, str] | None = None
     note: str = ""
+    # Interlaced output: "native" = the encoder codes fields (TFF/BFF); "preserve" = lossless codec that keeps the
+    # fields untouched (only the field order is signalled); "" = progressive only.
+    interlace: str = ""
 
 
 _P_PRORES = (
@@ -207,6 +226,7 @@ _P_XDCAM = (
         ),
         pix_fmt="yuv422p",
         size=(1920, 1080),
+        scans=("progressive", "tff"),
     ),
     Option(
         "hd35",
@@ -217,6 +237,7 @@ _P_XDCAM = (
         ),
         pix_fmt="yuv420p",
         size=(1920, 1080),
+        scans=("progressive", "tff"),
     ),
     Option(
         "hd422_50_720",
@@ -227,6 +248,7 @@ _P_XDCAM = (
         ),
         pix_fmt="yuv422p",
         size=(1280, 720),
+        scans=("progressive",),
     ),
 )
 
@@ -234,22 +256,22 @@ _P_XAVC = (
     Option(
         "xavc_intra_100", "XAVC Intra 100 Mbps (4:2:2 10-bit)",
         ("-profile:v", "high422", "-g", "1", "-b:v", "100000k", "-maxrate", "100000k", "-bufsize", "100000k"),
-        pix_fmt="yuv422p10le",
+        pix_fmt="yuv422p10le", scans=("progressive", "tff"),
     ),
     Option(
         "xavc_intra_300", "XAVC Intra 300 Mbps (4:2:2 10-bit)",
         ("-profile:v", "high422", "-g", "1", "-b:v", "300000k", "-maxrate", "300000k", "-bufsize", "300000k"),
-        pix_fmt="yuv422p10le",
+        pix_fmt="yuv422p10le", scans=("progressive", "tff"),
     ),
     Option(
         "xavc_lgop_50", "XAVC Long GOP 50 Mbps (4:2:2 10-bit)",
         ("-profile:v", "high422", "-g", "15", "-bf", "2", "-b:v", "50000k", "-maxrate", "50000k", "-bufsize", "50000k"),
-        pix_fmt="yuv422p10le",
+        pix_fmt="yuv422p10le", scans=("progressive", "tff"),
     ),
     Option(
         "xavc_lgop_100", "XAVC Long GOP 100 Mbps (4:2:2 10-bit)",
         ("-profile:v", "high422", "-g", "30", "-bf", "2", "-b:v", "100000k", "-maxrate", "100000k", "-bufsize", "100000k"),
-        pix_fmt="yuv422p10le",
+        pix_fmt="yuv422p10le", scans=("progressive", "tff"),
     ),
 )
 
@@ -257,12 +279,12 @@ _P_AVCI = (
     Option(
         "avci100", "AVC-Intra 100 (1080, 4:2:2 10-bit)",
         ("-x264-params", "avcintra-class=100:colorprim=bt709:transfer=bt709:colormatrix=bt709"),
-        pix_fmt="yuv422p10le", size=(1920, 1080),
+        pix_fmt="yuv422p10le", size=(1920, 1080), scans=("progressive", "tff"),
     ),
     Option(
         "avci50", "AVC-Intra 50 (1080, 4:2:0 10-bit)",
         ("-x264-params", "avcintra-class=50:colorprim=bt709:transfer=bt709:colormatrix=bt709"),
-        pix_fmt="yuv420p10le", size=(1440, 1080),
+        pix_fmt="yuv420p10le", size=(1440, 1080), scans=("progressive", "tff"),
     ),
 )
 
@@ -273,14 +295,14 @@ _P_HAP = (
 )
 
 _P_DV = (
-    Option("dv25_pal", "DV25 PAL (720×576 4:2:0)", pix_fmt="yuv420p", size=(720, 576), fps="25"),
-    Option("dv25_ntsc", "DV25 NTSC (720×480 4:1:1)", pix_fmt="yuv411p", size=(720, 480), fps="29.97"),
-    Option("dvcpro25_pal", "DVCPRO 25 PAL (4:1:1)", pix_fmt="yuv411p", size=(720, 576), fps="25"),
-    Option("dvcpro50_pal", "DVCPRO50 PAL (4:2:2)", pix_fmt="yuv422p", size=(720, 576), fps="25"),
-    Option("dvcpro50_ntsc", "DVCPRO50 NTSC (4:2:2)", pix_fmt="yuv422p", size=(720, 480), fps="29.97"),
-    Option("dvcpro_hd_1080i50", "DVCPRO HD 1080i50 (1440×1080)", pix_fmt="yuv422p", size=(1440, 1080), fps="25"),
-    Option("dvcpro_hd_720p50", "DVCPRO HD 720p50 (960×720)", pix_fmt="yuv422p", size=(960, 720), fps="50"),
-    Option("dvcpro_hd_720p60", "DVCPRO HD 720p59.94 (960×720)", pix_fmt="yuv422p", size=(960, 720), fps="59.94"),
+    Option("dv25_pal", "DV25 PAL (720×576 4:2:0)", pix_fmt="yuv420p", size=(720, 576), fps="25", scans=("progressive", "bff")),
+    Option("dv25_ntsc", "DV25 NTSC (720×480 4:1:1)", pix_fmt="yuv411p", size=(720, 480), fps="29.97", scans=("progressive", "bff")),
+    Option("dvcpro25_pal", "DVCPRO 25 PAL (4:1:1)", pix_fmt="yuv411p", size=(720, 576), fps="25", scans=("progressive", "bff")),
+    Option("dvcpro50_pal", "DVCPRO50 PAL (4:2:2)", pix_fmt="yuv422p", size=(720, 576), fps="25", scans=("progressive", "bff")),
+    Option("dvcpro50_ntsc", "DVCPRO50 NTSC (4:2:2)", pix_fmt="yuv422p", size=(720, 480), fps="29.97", scans=("progressive", "bff")),
+    Option("dvcpro_hd_1080i50", "DVCPRO HD 1080i50 (1440×1080)", pix_fmt="yuv422p", size=(1440, 1080), fps="25", scans=("tff",)),
+    Option("dvcpro_hd_720p50", "DVCPRO HD 720p50 (960×720)", pix_fmt="yuv422p", size=(960, 720), fps="50", scans=("progressive",)),
+    Option("dvcpro_hd_720p60", "DVCPRO HD 720p59.94 (960×720)", pix_fmt="yuv422p", size=(960, 720), fps="59.94", scans=("progressive",)),
 )
 
 _P_XVID = (
@@ -299,7 +321,7 @@ VIDEO_CODECS: dict[str, VideoCodec] = {
         VideoCodec(
             "h264", "H.264 / AVC", ("libx264",),
             ("crf", "vbr", "cbr", "2pass", "lossless"), ("420", "422", "444"), (8, 10),
-            quality=Quality("CRF", 0, 51, 20), speed=True,
+            quality=Quality("CRF", 0, 51, 20), speed=True, interlace="native",
         ),
         VideoCodec(
             "hevc", "H.265 / HEVC", ("libx265",),
@@ -331,12 +353,13 @@ VIDEO_CODECS: dict[str, VideoCodec] = {
         VideoCodec(
             "prores", "Apple ProRes", ("prores_ks",),
             (), ("422", "444"), (10,), alpha=True,
-            profiles=_P_PRORES, default_profile="hq",
+            profiles=_P_PRORES, default_profile="hq", interlace="native",
         ),
         VideoCodec(
             "dnxhr", "Avid DNxHD / DNxHR", ("dnxhd",),
             (), ("422", "444"), (8, 10),
             profiles=_P_DNXHR, default_profile="dnxhr_hq",
+            note="Os perfis DNxHR não suportam vídeo entrelaçado (limitação do formato); para 1080i use ProRes, XDCAM ou AVC-Intra.",
         ),
         VideoCodec(
             "cineform", "GoPro CineForm", ("cfhd",),
@@ -346,16 +369,16 @@ VIDEO_CODECS: dict[str, VideoCodec] = {
         ),
         VideoCodec(
             "xdcam", "XDCAM HD422 / XDCAM HD 35", ("mpeg2video",),
-            (), ("420", "422"), (8,), profiles=_P_XDCAM, default_profile="hd422_50",
+            (), ("420", "422"), (8,), profiles=_P_XDCAM, default_profile="hd422_50", interlace="native",
         ),
         VideoCodec(
             "xavc", "XAVC / XAVC Long GOP", ("libx264",),
-            ("cbr", "vbr"), ("422",), (10,), profiles=_P_XAVC, default_profile="xavc_lgop_50",
+            ("cbr", "vbr"), ("422",), (10,), profiles=_P_XAVC, default_profile="xavc_lgop_50", interlace="native",
             note="Aproximação dos perfis Sony via libx264.",
         ),
         VideoCodec(
             "avcintra", "AVC-Intra 100", ("libx264",),
-            (), ("420", "422"), (10,), profiles=_P_AVCI, default_profile="avci100",
+            (), ("420", "422"), (10,), profiles=_P_AVCI, default_profile="avci100", interlace="native",
         ),
         VideoCodec(
             "hap", "HAP / HAP Q / HAP Alpha", ("hap",),
@@ -364,21 +387,21 @@ VIDEO_CODECS: dict[str, VideoCodec] = {
         ),
         VideoCodec(
             "qtrle", "QuickTime Animation (RLE)", ("qtrle",),
-            (), ("444",), (8,), alpha=True, rgb=True, fixed_pix=("rgb24", "argb"),
+            (), ("444",), (8,), alpha=True, rgb=True, fixed_pix=("rgb24", "argb"), interlace="preserve",
         ),
         VideoCodec(
             "uncompressed", "Sem compressão (YUV / RGB)", ("rawvideo",),
-            (), ("420", "422", "444"), (8, 10, 12), alpha=True, rgb=True,
+            (), ("420", "422", "444"), (8, 10, 12), alpha=True, rgb=True, interlace="preserve",
             note="10-bit usa v210/v410/r210; 12-bit depende do suporte do player/FFmpeg.",
         ),
         VideoCodec(
             "ffv1", "FFV1 (sem perdas)", ("ffv1",),
-            ("lossless",), ("420", "422", "444"), (8, 10, 12, 16), alpha=True, rgb=True,
+            ("lossless",), ("420", "422", "444"), (8, 10, 12, 16), alpha=True, rgb=True, interlace="preserve",
         ),
         VideoCodec(
             "mpeg2", "MPEG-2", ("mpeg2video",),
             ("crf", "vbr", "cbr", "2pass"), ("420", "422"), (8,),
-            quality=Quality("Qscale", 1, 31, 4),
+            quality=Quality("Qscale", 1, 31, 4), interlace="native",
         ),
         VideoCodec(
             "mpeg1", "MPEG-1", ("mpeg1video",),
@@ -387,7 +410,7 @@ VIDEO_CODECS: dict[str, VideoCodec] = {
         ),
         VideoCodec(
             "dv", "DV / DVCPRO", ("dvvideo",),
-            (), ("420", "422"), (8,), profiles=_P_DV, default_profile="dv25_pal",
+            (), ("420", "422"), (8,), profiles=_P_DV, default_profile="dv25_pal", interlace="native",
             note="O tamanho e a taxa de quadros são fixados pelo perfil (com barras se necessário).",
         ),
         VideoCodec(
@@ -413,11 +436,11 @@ VIDEO_CODECS: dict[str, VideoCodec] = {
         ),
         VideoCodec(
             "png", "PNG (vídeo, com alfa)", ("png",),
-            (), ("444",), (8, 16), alpha=True, rgb=True,
+            (), ("444",), (8, 16), alpha=True, rgb=True, interlace="preserve",
         ),
         VideoCodec(
             "tiff", "TIFF (vídeo, com alfa)", ("tiff",),
-            (), ("444",), (8, 16), alpha=True, rgb=True,
+            (), ("444",), (8, 16), alpha=True, rgb=True, interlace="preserve",
         ),
     )
 }
@@ -657,3 +680,11 @@ def suggest_bitrate_kbps(codec_key: str, height: int, fps: float = 30.0) -> int:
     base = 8000 * (max(height, 90) / 1080) ** 1.8 * (max(fps, 1) / 30) ** 0.6
     value = base * _CODEC_EFFICIENCY.get(codec_key, 1.0)
     return int(max(100, round(value / 50) * 50))
+
+def scan_choices(codec: VideoCodec | None, opt: Option | None = None) -> tuple[str, ...]:
+    """Scan types ("progressive", "tff", "bff") that a codec / profile can produce."""
+    if codec is None or not codec.interlace:
+        return ("progressive",)
+    if opt is not None and opt.scans:
+        return opt.scans
+    return ("progressive", "tff", "bff")

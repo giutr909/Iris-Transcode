@@ -287,6 +287,36 @@ _ENTRIES: tuple[tuple[str, str, str], ...] = (
     ("Esticar", "Stretch", "Estirar"),
     ("Tamanho / enquadramento", "Size / framing", "Tamaño / encuadre"),
     ("Taxa de quadros (fps)", "Frame rate (fps)", "Velocidad de fotogramas (fps)"),
+    ("Varredura", "Scan type", "Barrido"),
+    ("Automático (manter a da origem)", "Automatic (keep the source's)", "Automático (mantener el del origen)"),
+    ("Progressiva", "Progressive", "Progresivo"),
+    ("Entrelaçada — campo superior primeiro (TFF)", "Interlaced — top field first (TFF)", "Entrelazado — campo superior primero (TFF)"),
+    ("Entrelaçada — campo inferior primeiro (BFF)", "Interlaced — bottom field first (BFF)", "Entrelazado — campo inferior primero (BFF)"),
+    ("Progressiva: quadros inteiros (web, computador, celular). Entrelaçada: dois campos por quadro, para "
+     "broadcast/TV — ex.: 1080i50 = 25 quadros (50 campos) por segundo. Origens entrelaçadas são desentrelaçadas "
+     "automaticamente quando a saída é progressiva.",
+     "Progressive: whole frames (web, computer, phone). Interlaced: two fields per frame, for broadcast/TV — e.g. "
+     "1080i50 = 25 frames (50 fields) per second. Interlaced sources are deinterlaced automatically when the output "
+     "is progressive.",
+     "Progresivo: fotogramas completos (web, ordenador, móvil). Entrelazado: dos campos por fotograma, para "
+     "broadcast/TV — p. ej.: 1080i50 = 25 fotogramas (50 campos) por segundo. Los orígenes entrelazados se "
+     "desentrelazan automáticamente cuando la salida es progresiva."),
+    ("Este perfil não permite esta varredura.", "This profile does not allow this scan type.", "Este perfil no permite este tipo de barrido."),
+    ("{c} não suporta vídeo entrelaçado.", "{c} does not support interlaced video.", "{c} no admite vídeo entrelazado."),
+    ("{c} não suporta a varredura “{a}”; usando “{b}”.", "{c} does not support the “{a}” scan type; using “{b}”.",
+     "{c} no admite el barrido «{a}»; se usa «{b}»."),
+    ("Origem entrelaçada: desentrelaçada (bwdif) para saída progressiva.",
+     "Interlaced source: deinterlaced (bwdif) for progressive output.",
+     "Origen entrelazado: desentrelazado (bwdif) para salida progresiva."),
+    ("Filtro de desentrelaçamento indisponível neste FFmpeg; a origem entrelaçada foi mantida como está.",
+     "No deinterlacing filter in this FFmpeg; the interlaced source was kept as is.",
+     "Este FFmpeg no tiene filtro de desentrelazado; el origen entrelazado se mantuvo tal cual."),
+    ("Este formato exige taxa de quadros padrão de broadcast: {a} fps convertido para {b} fps.",
+     "This format requires a standard broadcast frame rate: {a} fps converted to {b} fps.",
+     "Este formato exige una velocidad de fotogramas estándar de broadcast: {a} fps convertidos a {b} fps."),
+    ("Os perfis DNxHR não suportam vídeo entrelaçado (limitação do formato); para 1080i use ProRes, XDCAM ou AVC-Intra.",
+     "DNxHR profiles do not support interlaced video (format limitation); for 1080i use ProRes, XDCAM or AVC-Intra.",
+     "Los perfiles DNxHR no admiten vídeo entrelazado (limitación del formato); para 1080i use ProRes, XDCAM o AVC-Intra."),
     ("Controle de taxa", "Rate control", "Control de tasa"),
     ("Taxa de bits do vídeo", "Video bitrate", "Tasa de bits del vídeo"),
     ("Velocidade / compressão", "Speed / compression", "Velocidad / compresión"),

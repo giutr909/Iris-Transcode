@@ -171,6 +171,7 @@ class MediaInfo:
     fps: float = 0.0
     pix_fmt: str = ""
     has_alpha: bool = False
+    field_order: str = ""  # progressive | tt | bb | tb | bt | unknown (refined from the first frames)
     color_space: str = ""
     color_transfer: str = ""
     color_primaries: str = ""
@@ -179,6 +180,16 @@ class MediaInfo:
     audio_channels: int = 0
     sample_rate: int = 0
     is_image: bool = False
+
+    @property
+    def interlaced(self) -> bool:
+        """True for interlaced video (two fields per frame)."""
+        return self.field_order in ("tt", "bb", "tb", "bt")
+
+    @property
+    def top_field_first(self) -> bool:
+        """Field dominance of interlaced video (True: top field first)."""
+        return self.field_order in ("tt", "tb")
 
     @property
     def is_hdr(self) -> bool:
@@ -247,6 +258,7 @@ def parse_probe(data: dict, path: str = "") -> MediaInfo:
             info.pix_fmt = st.get("pix_fmt", "")
             info.has_alpha = bool(re.match(r"(yuva|gbra|rgba|bgra|argb|abgr|ya\d)", info.pix_fmt)) \
                 or st.get("tags", {}).get("alpha_mode") == "1"
+            info.field_order = st.get("field_order", "")
             info.color_space = st.get("color_space", "")
             info.color_transfer = st.get("color_transfer", "")
             info.color_primaries = st.get("color_primaries", "")
@@ -272,6 +284,29 @@ def probe(path: str | Path, ffmpeg: Path) -> MediaInfo | None:
         res = run_hidden([str(ffprobe), "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(path)])
         if res.returncode != 0:
             return None
-        return parse_probe(json.loads(res.stdout), str(path))
+        info = parse_probe(json.loads(res.stdout), str(path))
     except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
         return None
+    if info.has_video and not info.is_image and info.field_order in ("tt", "bb", "tb", "bt", "unknown"):
+        info.field_order = _probe_fields(ffprobe, path) or info.field_order
+    return info
+
+
+def _probe_fields(ffprobe: Path, path: str | Path) -> str | None:
+    """Scan type from the first decoded frames ("progressive", "tt" or "bb").
+
+    Container field-order tags are often missing or inconsistent (e.g. MOV), the frames are not.
+    """
+    try:
+        res = run_hidden([str(ffprobe), "-v", "error", "-select_streams", "v:0", "-read_intervals", "%+#5",
+                          "-show_entries", "frame=interlaced_frame,top_field_first", "-of", "json", str(path)])
+        frames = json.loads(res.stdout).get("frames", []) if res.returncode == 0 else []
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        return None
+    if not frames:
+        return None
+    fields = [f for f in frames if int(f.get("interlaced_frame") or 0)]
+    if len(fields) * 2 < len(frames):
+        return "progressive"
+    top = sum(int(f.get("top_field_first") or 0) for f in fields)
+    return "tt" if top * 2 >= len(fields) else "bb"

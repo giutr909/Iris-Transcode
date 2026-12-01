@@ -20,11 +20,14 @@ from .presets import (
     CONTAINERS,
     IMAGE_FORMATS,
     RESOLUTIONS,
+    SCANS,
+    STANDARD_FPS,
     VIDEO_CODECS,
     AudioCodec,
     Option,
     VideoCodec,
     find_option,
+    scan_choices,
     suggest_bitrate_kbps,
 )
 from .settings import ConvertSettings
@@ -39,6 +42,10 @@ RGB_ONLY = {"qtrle", "png", "tiff", "hap"}
 _SPEED_INDEX = {"fastest": 0, "fast": 1, "medium": 2, "slow": 3, "slowest": 4}
 _PARAM_FLAGS = {"-x264-params", "-x265-params", "-svtav1-params"}
 _FPS = {"23.976": "24000/1001", "29.97": "30000/1001", "59.94": "60000/1001"}
+_FPS_DOUBLE = {"23.976": "48000/1001", "29.97": "60000/1001", "59.94": "120000/1001"}
+# Encoders that only accept broadcast frame rates (MPEG-1/2 frame_rate_code); the MXF muxer has the same rule.
+STANDARD_FPS_ENCODERS = {"mpeg1video", "mpeg2video"}
+_SCAN_LABELS = dict(SCANS)
 _AUDIO_RATES = {
     "mp3": (8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000),
     "mp2": (16000, 22050, 24000, 32000, 44100, 48000),
@@ -125,6 +132,81 @@ def _merge_param_flags(args: list[str]) -> list[str]:
 
 def _nearest(value: int, allowed: tuple[int, ...]) -> int:
     return min(allowed, key=lambda a: (abs(a - value), -a))
+
+
+def _rate(value: str) -> float:
+    """Frame rate of a FRAME_RATES key or FFmpeg rational (``"25"``, ``"29.97"``, ``"30000/1001"``)."""
+    value = _FPS.get(value, value)
+    if "/" in value:
+        num, den = value.split("/", 1)
+        return float(num) / float(den)
+    return float(value)
+
+
+def _fps_text(rate: float) -> str:
+    return f"{rate:.3f}".rstrip("0").rstrip(".").replace(".", ",") if rate % 1 else str(int(rate))
+
+
+def standard_fps(src: float) -> str | None:
+    """Broadcast frame rate (MXF, MPEG-1/2) to use for a source rate; ``None`` when the source already uses one.
+
+    Rates close to a standard one (variable frame rate, 29.87…) snap to it; lower rates go to an exact multiple when
+    there is one (15 → 30, 12.5 → 25, 12 → 24), otherwise to the next standard rate (20 → 24).
+    """
+    if src <= 0:
+        return None
+    if any(abs(src - rate) < 0.01 for rate, _k in STANDARD_FPS):
+        return None
+    for rate, key in STANDARD_FPS:
+        if abs(src - rate) / rate < 0.01:
+            return key
+    if src < STANDARD_FPS[0][0]:
+        low = [(rate, key) for rate, key in STANDARD_FPS if rate <= 30.0]
+        rate, key = min(low, key=lambda rk: abs(rk[0] / src - round(rk[0] / src)))
+        if abs(rate / src - round(rate / src)) < 0.01:
+            return key
+        return next(k for r, k in ((24.0, "24"), (25.0, "25"), (30.0, "30")) if r >= src)
+    return min(STANDARD_FPS, key=lambda rk: abs(rk[0] - src))[1]
+
+
+@dataclass
+class ScanPlan:
+    """How the scan type is handled in one conversion."""
+    out: str = "progressive"  # progressive | tff | bff
+    src_interlaced: bool = False
+    src_tff: bool = True
+    deinterlace: bool = False  # interlaced source -> progressive output
+
+    @property
+    def interlaced(self) -> bool:
+        return self.out != "progressive"
+
+
+def scan_plan(s: ConvertSettings, info: MediaInfo | None, codec: VideoCodec, opt: Option | None, warnings: list[str]) -> ScanPlan:
+    """Resolve the requested scan type against the source and what the codec / profile can encode."""
+    allowed = scan_choices(codec, opt)
+    src_il = bool(info and info.interlaced)
+    src_tff = bool(info and info.top_field_first) if src_il else True
+    src_scan = ("tff" if src_tff else "bff") if src_il else "progressive"
+    asked = s.scan if s.scan in _SCAN_LABELS and s.scan != "auto" else ""
+    want = asked or src_scan
+    if want not in allowed:
+        fields = [a for a in allowed if a != "progressive"]
+        if src_il and fields:  # keep the fields; the field order is converted if needed
+            new = src_scan if src_scan in fields else fields[0]
+        elif "progressive" in allowed:
+            new = "progressive"
+        else:
+            new = allowed[0]
+        if asked:
+            warnings.append(tr("{c} não suporta a varredura “{a}”; usando “{b}”.", c=codec.label + (" / " + tr(opt.label) if opt else ""),
+                               a=tr(_SCAN_LABELS[want]), b=tr(_SCAN_LABELS[new])))
+        want = new
+    plan = ScanPlan(want, src_il, src_tff)
+    if want == "progressive" and src_il:
+        plan.deinterlace = True
+        warnings.append(tr("Origem entrelaçada: desentrelaçada (bwdif) para saída progressiva."))
+    return plan
 
 
 def pick_encoder(codec: VideoCodec, rate_mode: str, caps: Capabilities | None) -> str:
@@ -272,11 +354,22 @@ def _color_names(info: MediaInfo | None) -> tuple[str, str, str, str]:
 def _video_filters(
     s: ConvertSettings, info: MediaInfo | None, pix: str, opt: Option | None, codec: VideoCodec | None,
     caps: Capabilities | None, warnings: list[str], is_rgb_out: bool,
+    scan: ScanPlan | None = None, standard_rate: bool = False,
 ) -> tuple[list[str], list[str]]:
     """Return (filter chain, colour-tag args)."""
     vf: list[str] = []
     tags: list[str] = []
     zscale = _has_filter(caps, "zscale")
+    scan = scan or ScanPlan()
+
+    # 0. deinterlace (before anything that mixes lines: tone mapping, scaling, colour conversion)
+    if scan.deinterlace:
+        parity = "tff" if scan.src_tff else "bff"
+        deint = "bwdif" if _has_filter(caps, "bwdif") else "yadif" if _has_filter(caps, "yadif") else ""
+        if deint:
+            vf.append(f"{deint}=mode=send_frame:parity={parity}:deint=all")
+        else:
+            warnings.append(tr("Filtro de desentrelaçamento indisponível neste FFmpeg; a origem entrelaçada foi mantida como está."))
 
     # 1. HDR -> SDR tone mapping
     tonemapped = False
@@ -295,8 +388,26 @@ def _video_filters(
 
     # 2. frame rate
     fps = (opt.fps if opt and opt.fps else None) or (s.fps if s.fps != "source" else None)
-    if fps:
-        vf.append(f"fps={_FPS.get(fps, fps)}")
+    src_fps = info.fps if info and info.fps else 0.0
+    # Interlaced output from a progressive source: weave pairs of frames into fields when the source has twice the
+    # frame rate (50p -> 25i, 59.94p -> 29.97i); otherwise the frames are flagged as interlaced (PsF).
+    weave = False
+    if scan.interlaced and not scan.src_interlaced and src_fps:
+        weave = src_fps >= 2 * _rate(fps) * 0.99 if fps else src_fps >= 47
+    if weave:
+        if fps:
+            vf.append(f"fps={_FPS_DOUBLE.get(fps) or f'{_rate(fps) * 2:g}'}")
+    else:
+        if not fps and standard_rate and src_fps:
+            snapped = standard_fps(src_fps)
+            if snapped:
+                fps = snapped
+                warnings.append(tr("Este formato exige taxa de quadros padrão de broadcast: {a} fps convertido para {b} fps.",
+                                   a=_fps_text(src_fps), b=_fps_text(_rate(snapped))))
+        if fps:
+            vf.append(f"fps={_FPS.get(fps, fps)}")
+    keep_fields = scan.interlaced and scan.src_interlaced
+    size_start = len(vf)
 
     # 3. size
     fixed: tuple[int, int] | None = opt.size if opt and opt.size else None
@@ -329,6 +440,8 @@ def _video_filters(
         vf.append(f"scale={short_side}:-2:flags=lanczos" if info and info.is_portrait else f"scale=-2:{short_side}:flags=lanczos")
     if codec and codec.key == "hap":
         vf.append("scale=trunc(iw/4)*4:trunc(ih/4)*4")
+    if keep_fields:  # scale each field on its own so the two fields do not blend
+        vf[size_start:] = [f + ":interl=1" if f.startswith("scale=") else f for f in vf[size_start:]]
 
     # 4. colour conversion
     want_space = s.color_space != "auto" or tonemapped
@@ -358,7 +471,13 @@ def _video_filters(
         if want_range:
             tags += ["-color_range", "pc" if rng_name == "full" else "tv"]
 
-    # 5. pixel format
+    # 5. scan type + pixel format
+    if scan.interlaced:
+        if weave:
+            vf.append(f"tinterlace=mode={'interleave_top' if scan.out == 'tff' else 'interleave_bottom'}:flags=cvlpf")
+        elif scan.src_interlaced and (scan.out == "tff") != scan.src_tff:
+            vf.append(f"fieldorder={scan.out}")
+        vf += [f"setfield={scan.out}", "scale=interl=1"]  # field-aware chroma conversion
     vf.append(f"format={pix}")
     return vf, tags
 
@@ -447,10 +566,23 @@ def _video_args(
         pix = resolve_pix_fmt(model, chroma, depth, use_alpha, _supported_pix(caps, enc))
     is_rgb = not pix.startswith(("yuv", "ya")) and not pix.startswith("yuvj")
 
-    vf, tags = _video_filters(s, info, pix, opt, codec, caps, warnings, is_rgb)
+    scan = scan_plan(s, info, codec, opt, warnings)
+    standard_rate = container_key == "mxf" or enc in STANDARD_FPS_ENCODERS
+    vf, tags = _video_filters(s, info, pix, opt, codec, caps, warnings, is_rgb, scan, standard_rate)
     args: list[str] = ["-c:v", enc]
     if opt:
         args += list(opt.args)
+    if scan.interlaced:
+        top = scan.out == "tff"
+        if enc == "libx264":
+            args += ["-flags", "+ilme+ildct", "-x264-params", "tff=1" if top else "bff=1"]
+        elif enc == "mpeg2video":
+            args += ["-flags", "+ilme+ildct", "-alternate_scan", "1"]
+        elif enc in ("prores_ks", "dvvideo", "dnxhd"):
+            args += ["-flags", "+ildct"]
+        args += ["-field_order:v", "tt" if top else "bb"]
+    elif scan.deinterlace:
+        args += ["-field_order:v", "progressive"]
     if codec.key == "prores":
         args += ["-vendor", "apl0"]
     if codec.key == "dv":
