@@ -29,7 +29,7 @@ Outros documentos: [Códigos de erro](ERROS.md) · [Referência do código](API.
 | Windows (portátil) | `IrisTranscode-<versão>-windows-x64.zip` | Extraia e abra `IrisTranscode.exe`. |
 
 **Linux e macOS:** ainda não há executável pronto lançado nem testado para esses sistemas. É possível rodar o Iris
-Transcode a partir do código (Python ≥ 3.10 + FFmpeg) — veja [Instalação a partir do código](../README.pt-BR.md#instalação-a-partir-do-código).
+Transcode a partir do código (Python ≥ 3.10 + FFmpeg) — veja [Instalação a partir do código](../../README.pt-BR.md#instalação-a-partir-do-código).
 
 **Vindo do OpenDL?** O Iris Transcode é o novo nome do OpenDL. No Windows, o instalador remove a instalação antiga do
 OpenDL automaticamente, e na primeira execução suas configurações são copiadas da pasta antiga.

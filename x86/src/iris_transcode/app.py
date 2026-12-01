@@ -1,0 +1,156 @@
+"""Application entry point."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from PyQt5.QtCore import QCoreApplication, Qt
+from PyQt5.QtGui import QFont, QGuiApplication, QIcon
+from PyQt5.QtWidgets import QApplication
+
+from . import __version__
+from .i18n import set_language, tr
+from .ui.context import AppContext
+from .ui.main_window import MainWindow
+from .ui.theme import stylesheet
+
+
+def self_test() -> int:
+    """Headless check used by the build: every module imports and the bundled tools are found.
+
+    Exit code 0 = OK. The report goes to $IRIS_TRANSCODE_SELFTEST_OUT (windowed builds have no stdout).
+    """
+    import os
+    import pkgutil
+    from importlib import import_module
+
+    from . import core, ui
+    from .core import downloader, ffmpeg
+
+    lines = [f"Iris Transcode {__version__}"]
+    ok = True
+    for pkg in (core, ui):
+        for m in pkgutil.iter_modules(pkg.__path__, pkg.__name__ + "."):
+            try:
+                import_module(m.name)
+            except Exception as exc:  # noqa: BLE001
+                ok = False
+                lines.append(f"FALHA import {m.name}: {exc}")
+    ff = ffmpeg.find_ffmpeg()
+    lines.append(f"ffmpeg: {ff or 'NÃO encontrado'}")
+    if ff:
+        lines.append(f"ffprobe: {ffmpeg.ffprobe_for(ff) or 'NÃO encontrado'}")
+        lines.append(f"versão: {ffmpeg.Capabilities.detect(ff).version}")
+    lines += downloader.diagnostics()
+    url = os.environ.get("IRIS_TRANSCODE_SELFTEST_URL")
+    if url:  # optional online check: analyse a real URL inside the frozen app
+        import time
+        import traceback
+
+        t0 = time.monotonic()
+        try:
+            info = downloader.fetch_info(downloader.DownloadOptions(url=url, out_dir=Path.cwd()), ff)
+            lines.append(f"análise ok ({time.monotonic() - t0:.1f}s): {info['title']} · {len(info['formats'])} formatos")
+        except BaseException:  # noqa: BLE001
+            ok = False
+            lines.append("FALHA análise:\n" + traceback.format_exc())
+    lines.append("resultado: " + ("OK" if ok else "FALHA"))
+    text = "\n".join(lines)
+    out = os.environ.get("IRIS_TRANSCODE_SELFTEST_OUT")
+    if out:
+        Path(out).write_text(text, encoding="utf-8")
+    if sys.stdout:
+        print(text)
+    return 0 if ok else 1
+
+
+def _install_error_handling() -> Path:
+    """Log to a file and surface unexpected errors in a dialog.
+
+    The windowed executable has no console: without this, sys.stdout/stderr are None (libraries that
+    print crash) and exceptions raised inside Qt slots vanish silently.
+    """
+    import threading
+    import traceback
+
+    from .core.paths import data_dir
+
+    log_path = data_dir() / "iris_transcode.log"
+    try:
+        if log_path.is_file() and log_path.stat().st_size > 2_000_000:
+            log_path.unlink()
+        log = open(log_path, "a", encoding="utf-8", buffering=1)  # noqa: SIM115 - lives for the whole process
+    except OSError:
+        return log_path
+    if sys.stdout is None:
+        sys.stdout = log
+    if sys.stderr is None:
+        sys.stderr = log
+
+    def report(exc_type, exc, tb, where: str = "") -> None:  # noqa: ANN001
+        text = "".join(traceback.format_exception(exc_type, exc, tb))
+        log.write(f"\n--- erro {where}\n{text}")
+        app = QApplication.instance()
+        if app is not None and threading.current_thread() is threading.main_thread():
+            from PyQt5.QtWidgets import QMessageBox
+
+            QMessageBox.critical(None, tr("Iris Transcode — erro inesperado"),
+                                 f"{exc_type.__name__}: {exc}\n\n{tr('Detalhes em:')}\n{log_path}")
+
+    sys.excepthook = report
+    threading.excepthook = lambda a: report(a.exc_type, a.exc_value, a.exc_traceback, f"(thread {a.thread.name})")
+    return log_path
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Start the desktop app (or run ``--self-test``). Returns the process exit code."""
+    argv = list(sys.argv if argv is None else argv)
+    if "--self-test" in argv:
+        return self_test()
+    _install_error_handling()
+    if sys.platform == "win32":
+        try:  # own taskbar group/icon instead of the generic Python one
+            import ctypes
+
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("IrisTranscode.IrisTranscode")
+        except Exception:  # noqa: BLE001
+            pass
+    # Qt 5 does not scale for high-DPI screens unless asked to (Qt 6 always does).
+    QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_EnableHighDpiScaling, True)
+    QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_UseHighDpiPixmaps, True)
+    QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
+    app = QApplication(argv)
+    app.setApplicationName("Iris Transcode")
+    app.setApplicationVersion(__version__)
+    icon = Path(__file__).with_name("assets") / "icon.png"
+    if icon.is_file():
+        app.setWindowIcon(QIcon(str(icon)))
+    app.setStyle("Fusion")
+    if sys.platform == "win32":
+        app.setFont(QFont("Segoe UI", 10))
+    app.setQuitOnLastWindowClosed(False)  # closing may just hide to the tray; quitting is explicit
+    ctx = AppContext()
+    set_language(ctx.config.language)
+    app.setStyleSheet(stylesheet(ctx.config.theme))
+    holder: dict[str, MainWindow] = {"win": MainWindow(ctx)}
+
+    def rebuild(lang: str) -> None:
+        """Apply a new language by rebuilding the window (queued jobs keep running)."""
+        old = holder["win"]
+        set_language(lang)
+        geo, page = old.saveGeometry(), old.stack.currentIndex()
+        win = MainWindow(ctx)
+        win.restoreGeometry(geo)
+        win.show_page(page)
+        holder["win"] = win
+        old.dispose()
+        win.show()
+
+    ctx.languageChanged.connect(rebuild)
+    holder["win"].show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

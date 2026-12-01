@@ -194,7 +194,7 @@ def install_tools(app: Path, tools: Path) -> None:
     for f in tools.iterdir():
         shutil.copy2(f, dest / f.name)
     docs = app / "Contents" / "Resources" if IS_MAC else app
-    shutil.copy2(ROOT / "LICENSE", docs / "LICENSE.txt")
+    shutil.copy2(ROOT.parent / "LICENSE", docs / "LICENSE.txt")
     shutil.copy2(ROOT / "packaging" / "THIRD_PARTY_NOTICES.txt", docs / "THIRD_PARTY_NOTICES.txt")
     log(f"ferramentas embutidas: {', '.join(sorted(p.name for p in dest.iterdir() if not p.suffix == '.dll'))}")
     if IS_MAC:  # tools were added after PyInstaller signed the bundle: re-sign ad-hoc

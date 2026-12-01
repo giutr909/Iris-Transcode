@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "iris-transcode"
+dynamic = ["version"]
+description = "Open-source video downloader and converter (yt-dlp + FFmpeg) with a modern, lightweight UI."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"  # 3.11: last Python officially supporting Windows 8.1; current yt-dlp needs it
+authors = [{ name = "Iris Transcode contributors" }]
+keywords = ["video", "downloader", "converter", "ffmpeg", "yt-dlp", "hls", "prores", "dnxhr"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Video :: Conversion",
+]
+dependencies = [
+    "PyQt5>=5.15",  # Qt 5.15: Windows 8.1+ and 32-bit (Qt 6 needs Windows 10 64-bit)
+    "yt-dlp[default]>=2025.1.1",
+]
+
+[project.optional-dependencies]
+sniffer = ["playwright>=1.40"]  # "Buscar no navegador" — 64-bit only (no 32-bit greenlet wheel)
+dev = ["pytest>=8", "ruff>=0.5", "pyinstaller>=6"]
+
+[project.scripts]
+iris-transcode = "iris_transcode.app:main"
+
+[project.gui-scripts]
+iris-transcode-gui = "iris_transcode.app:main"
+
+[project.urls]
+Homepage = "https://github.com/giutr909/Iris-Transcode"
+
+[tool.hatch.version]
+path = "src/iris_transcode/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/iris_transcode"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = ["ffmpeg: needs a real FFmpeg binary"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]
