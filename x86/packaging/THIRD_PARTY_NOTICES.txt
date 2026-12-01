@@ -1,0 +1,30 @@
+Iris Transcode — Third-party software
+==============================
+
+Iris Transcode itself is released under the MIT License (see LICENSE.txt).
+This legacy edition (Windows 8.1+, 32/64-bit) links against PyQt5, which is licensed under the
+GNU GPL v3; the packaged legacy builds are therefore distributed under the terms of the GPL v3.
+The complete source code is available at https://github.com/giutr909/Iris-Transcode.
+The packaged builds include or invoke the following independent programs and libraries,
+each under its own license:
+
+FFmpeg / FFprobe (bin/ffmpeg, bin/ffprobe and their DLLs)
+  32-bit builds from https://github.com/defisym/FFmpeg-Builds-Win32 (GPL variant; 64-bit builds
+  from https://github.com/BtbN/FFmpeg-Builds).
+  License: GNU General Public License v3 or later — see bin/FFMPEG-LICENSE.txt.
+  Source code: https://ffmpeg.org/download.html and https://github.com/defisym/FFmpeg-Builds-Win32
+  FFmpeg runs as a separate process; Iris Transcode does not link against it.
+
+Deno (bin/deno) — JavaScript runtime used by yt-dlp for YouTube (64-bit builds only)
+  https://deno.com — MIT License.
+
+yt-dlp — https://github.com/yt-dlp/yt-dlp — The Unlicense.
+yt-dlp-ejs — https://github.com/yt-dlp/ejs — The Unlicense / ISC (see package metadata).
+PyQt5 — https://www.riverbankcomputing.com/software/pyqt/ — GNU GPL v3.
+Qt 5.15 — https://www.qt.io — GNU LGPL v3. Qt libraries are shipped as replaceable shared
+  libraries; source: https://download.qt.io/archive/qt/5.15/
+Playwright for Python (browser sniffer, 64-bit builds only, optional) —
+  https://github.com/microsoft/playwright-python — Apache 2.0. Includes Node.js (MIT) as its driver runtime.
+Python — https://www.python.org — PSF License.
+certifi (MPL 2.0), requests / urllib3 (Apache 2.0 / MIT), websockets (BSD), mutagen (GPL v2+),
+pycryptodomex (BSD / Public domain), brotli (MIT).
