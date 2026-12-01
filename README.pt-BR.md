@@ -115,14 +115,22 @@ O script baixa FFmpeg (build GPL completo do BtbN) e Deno com verificação SHA-
 
 Por enquanto, esta é a forma de usar o Iris Transcode no Linux e no macOS.
 
-Requisitos: Python ≥ 3.10 e FFmpeg (no `PATH` ou em `./bin`). Linux: `sudo apt install ffmpeg` (ou o pacote da sua distro); macOS: `brew install ffmpeg`. No Windows, para usar o mesmo FFmpeg completo e o Deno do executável, rode `python scripts/build.py --tools-only` (coloca tudo em `./bin`).
+Requisitos: Python ≥ 3.10 e FFmpeg (no `PATH` ou em `x64/bin`). Linux: `sudo apt install ffmpeg` (ou o pacote da sua distro); macOS: `brew install ffmpeg`.
 
 ```bash
 git clone https://github.com/giutr909/Iris-Transcode && cd Iris-Transcode/x64
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e .
+python scripts/build.py --tools-only                       # Windows: baixa FFmpeg + Deno em x64/bin
 iris-transcode                                             # ou: python -m iris_transcode
 ```
+
+> **Windows — FFmpeg para rodar pelo código:** rode `python scripts/build.py --tools-only` **dentro de `x64/`**. Ele
+> baixa o mesmo FFmpeg completo e o Deno que vêm no executável (com verificação SHA-256) para `x64/bin`, onde o app
+> os encontra. A pasta `x64/bin` não fica no Git (os arquivos são grandes demais), então rode o comando de novo depois
+> de clonar o repositório, de trocar para uma branch em que a pasta não exista ou para atualizar o FFmpeg
+> (`--refresh-tools`). Sem ela, o app usa um FFmpeg do `PATH`, se houver. O executável compilado não precisa disso —
+> o FFmpeg já vem dentro dele. Na edição 32 bits, o mesmo comando funciona dentro de `x86/` (sem Deno).
 
 ### Builds do FFmpeg
 Recomenda-se um build completo (x264, x265, SVT-AV1, VP9, zimg, …): [BtbN](https://github.com/BtbN/FFmpeg-Builds) (Windows/Linux), [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) ou o gerenciador de pacotes. Tone mapping e conversão de cor exigem o filtro `zscale` (libzimg). HAP, VVC, HE-AAC e JPEG XL exigem FFmpeg compilado com `snappy`, `libvvenc`, `libfdk_aac` e `libjxl`, respectivamente.
