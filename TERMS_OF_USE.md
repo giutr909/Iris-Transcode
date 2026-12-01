@@ -139,6 +139,8 @@ O aplicativo funciona localmente no dispositivo do usuário, **sem contas de usu
 
 Para executar as operações solicitadas, o aplicativo se comunica diretamente com os sites e serviços indicados pelas URLs informadas pelo usuário (e com os servidores que esses serviços utilizam para entregar o conteúdo e suas miniaturas). Quando o usuário utiliza a função de busca no navegador, o aplicativo abre o navegador Edge ou Chrome instalado no dispositivo. Essas comunicações ocorrem entre o dispositivo do usuário e os serviços de terceiros, sem intermediação do desenvolvedor.
 
+Os componentes de terceiros incluídos no aplicativo (FFmpeg, yt-dlp, Qt/PySide6, Playwright e Deno) não enviam dados ao desenvolvedor. O Deno, utilizado pelo yt-dlp, é executado sem acesso a módulos remotos, mas pode consultar periodicamente os servidores do próprio Deno para verificar a existência de novas versões. O navegador Edge ou Chrome aberto pela função de busca no navegador é um software de terceiros, sujeito às políticas de privacidade da Microsoft ou do Google, conforme o caso.
+
 ### 9.3. Categorias de dados
 
 As seguintes informações podem ser armazenadas **apenas localmente**, no dispositivo do usuário, e não são enviadas ao desenvolvedor:
@@ -146,9 +148,11 @@ As seguintes informações podem ser armazenadas **apenas localmente**, no dispo
 - **Configurações e presets** (pasta de saída, idioma, tema, proxy, preferências de download e conversão, presets do usuário), no arquivo `config.json`;
 - **Registro técnico de execução** (`iris_transcode.log`), com mensagens de erro e diagnóstico, limitado a cerca de 2 MB;
 - **Cópia temporária de cookies do navegador**, somente quando o usuário ativa a opção de usar cookies do navegador, renovada a cada 15 minutos e utilizada exclusivamente nos downloads solicitados;
+- **Perfil de navegador próprio do aplicativo** (pasta `browser-profile`), criado quando o usuário utiliza a função de busca no navegador, separado do perfil pessoal do usuário, que pode conter cookies, histórico, cache e sessões de login dos sites abertos nessa função, mantidos entre usos;
+- **Cookies exportados da busca no navegador** (`sniffed-cookies.txt`), utilizados para baixar as mídias encontradas nessa função;
 - **Log de erros em TXT** (`IrisTranscode-erros.txt`), **desativado por padrão**, que, se ativado pelo usuário, registra título, URL, tipo de tarefa, horários e descrição de cada falha.
 
-Os arquivos de configuração, registro e cookies ficam na pasta de dados do aplicativo: `%APPDATA%\Iris Transcode` (Windows), `~/Library/Application Support/Iris Transcode` (macOS) ou `~/.config/Iris Transcode` (Linux). O usuário pode apagá-los a qualquer momento.
+Os arquivos de configuração, registro, perfil de navegador e cookies ficam na pasta de dados do aplicativo: `%APPDATA%\Iris Transcode` (Windows), `~/Library/Application Support/Iris Transcode` (macOS) ou `~/.config/Iris Transcode` (Linux). O usuário pode apagá-los a qualquer momento.
 
 Os sites e serviços acessados durante as operações poderão receber, por sua própria natureza técnica, dados como endereço IP, dados de conexão, cabeçalhos de requisição e, quando ativados pelo usuário, cookies de sessão.
 
@@ -398,6 +402,8 @@ The application runs locally on the user's device, **with no user accounts, no t
 
 To perform the requested operations, the application communicates directly with the websites and services indicated by the URLs provided by the user (and with the servers those services use to deliver content and thumbnails). When the user uses the browser search feature, the application opens the Edge or Chrome browser installed on the device. These communications take place between the user's device and third-party services, without the developer's involvement.
 
+The third-party components included in the application (FFmpeg, yt-dlp, Qt/PySide6, Playwright and Deno) do not send data to the developer. Deno, used by yt-dlp, runs without access to remote modules, but may periodically contact Deno's own servers to check for new versions. The Edge or Chrome browser opened by the browser search feature is third-party software, subject to the privacy policies of Microsoft or Google, as the case may be.
+
 ### 9.3. Categories of data
 
 The following information may be stored **only locally** on the user's device and is not sent to the developer:
@@ -405,9 +411,11 @@ The following information may be stored **only locally** on the user's device an
 - **Settings and presets** (output folder, language, theme, proxy, download and conversion preferences, user presets), in the `config.json` file;
 - **Technical execution log** (`iris_transcode.log`), containing error and diagnostic messages, limited to about 2 MB;
 - **Temporary copy of browser cookies**, only when the user enables the option to use browser cookies, refreshed every 15 minutes and used exclusively for the requested downloads;
+- **The application's own browser profile** (`browser-profile` folder), created when the user uses the browser search feature, separate from the user's personal profile, which may contain cookies, history, cache and login sessions of the sites opened in that feature, kept between uses;
+- **Cookies exported from the browser search** (`sniffed-cookies.txt`), used to download the media found with that feature;
 - **TXT error log** (`IrisTranscode-erros.txt`), **disabled by default**, which, if enabled by the user, records the title, URL, task type, times and description of each failure.
 
-The settings, log and cookie files are kept in the application's data folder: `%APPDATA%\Iris Transcode` (Windows), `~/Library/Application Support/Iris Transcode` (macOS) or `~/.config/Iris Transcode` (Linux). The user may delete them at any time.
+The settings, log, browser profile and cookie files are kept in the application's data folder: `%APPDATA%\Iris Transcode` (Windows), `~/Library/Application Support/Iris Transcode` (macOS) or `~/.config/Iris Transcode` (Linux). The user may delete them at any time.
 
 By their technical nature, the websites and services accessed during operations may receive data such as IP address, connection data, request headers and, when enabled by the user, session cookies.
 
