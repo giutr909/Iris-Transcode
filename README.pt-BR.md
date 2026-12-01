@@ -28,6 +28,22 @@
 
 O que o seu FFmpeg não consegue codificar aparece desabilitado. A matriz completa está em [docs/FORMATS.md](docs/FORMATS.md).
 
+## Requisitos mínimos
+
+| | Instalador (`…-setup.exe`) | Portátil (`…-windows-x64.zip`) | Rodar pelo código / compilar |
+|---|---|---|---|
+| **Sistema** | Windows 10 ou 11, 64 bits (x64) | Windows 10 ou 11, 64 bits (x64) | Windows 10/11 x64 (testado); Linux e macOS experimentais |
+| **Administrador** | Não precisa (instala por usuário) | Não precisa | Não precisa |
+| **Espaço em disco** | 4 GB livres | 4 GB livres | 4 GB livres |
+| **Processador** | 64 bits, 4 núcleos / 8 threads (ex.: AMD Ryzen 5 3400G ou Intel Core i3-10100) | Idem | Idem |
+| **Memória RAM** | 8 GB | 8 GB | 8 GB |
+| **Python** | Não precisa (embutido) | Não precisa (embutido) | Python ≥ 3.10, 64 bits, com `pip` |
+| **FFmpeg / Deno** | Embutidos | Embutidos | Baixados pelo `scripts/build.py` (ou FFmpeg no `PATH` / em `./bin` só para rodar) |
+| **Ferramentas extras** | — | — | `pip install -e . "pyinstaller>=6" pillow`; [Inno Setup 6](https://jrsoftware.org/isinfo.php) só para gerar o `setup.exe` (sem ele sai apenas o zip) |
+| **Internet** | Para baixar vídeos (converter arquivos locais funciona offline) | Idem | Também durante a compilação (pip e downloads do FFmpeg e do Deno) |
+
+Opcional, em todos os casos: **Microsoft Edge ou Google Chrome** instalado, para usar a *busca no navegador*; um navegador com sessão iniciada se quiser repassar os cookies dele aos downloads.
+
 ## Download (executável pronto)
 
 Baixe em [Releases](https://github.com/giutr909/Iris-Transcode/releases) — não precisa instalar Python; o FFmpeg e o Deno já vêm embutidos.

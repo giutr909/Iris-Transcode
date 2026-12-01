@@ -28,6 +28,22 @@
 
 Options your FFmpeg build can't encode are greyed out automatically. The full matrix is in [docs/FORMATS.md](docs/FORMATS.md).
 
+## Minimum requirements
+
+| | Installer (`…-setup.exe`) | Portable (`…-windows-x64.zip`) | Run from source / build |
+|---|---|---|---|
+| **OS** | Windows 10 or 11, 64-bit (x64) | Windows 10 or 11, 64-bit (x64) | Windows 10/11 x64 (tested); Linux and macOS experimental |
+| **Admin rights** | Not needed (per-user install) | Not needed | Not needed |
+| **Disk space** | 4 GB free | 4 GB free | 4 GB free |
+| **CPU** | 64-bit, 4 cores / 8 threads (e.g. AMD Ryzen 5 3400G or Intel Core i3-10100) | Same | Same |
+| **RAM** | 8 GB | 8 GB | 8 GB |
+| **Python** | Not needed (bundled) | Not needed (bundled) | Python ≥ 3.10, 64-bit, with `pip` |
+| **FFmpeg / Deno** | Bundled | Bundled | Downloaded by `scripts/build.py` (or FFmpeg on `PATH` / in `./bin` to just run) |
+| **Extra tools** | — | — | `pip install -e . "pyinstaller>=6" pillow`; [Inno Setup 6](https://jrsoftware.org/isinfo.php) only to generate the `setup.exe` (without it you get just the zip) |
+| **Internet** | For downloading videos (converting local files works offline) | Same | Also needed during the build (pip, FFmpeg and Deno downloads) |
+
+Optional, in every case: **Microsoft Edge or Google Chrome** installed, to use the *browser sniffer*; a browser with a logged-in session if you want to pass its cookies to downloads.
+
 ## Download (ready-to-run app)
 
 Grab a build from [Releases](https://github.com/giutr909/Iris-Transcode/releases) — no Python needed; FFmpeg and Deno are bundled.
