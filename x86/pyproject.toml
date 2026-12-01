@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "iris-transcode"
+dynamic = ["version"]
+description = "Open-source video downloader and converter (yt-dlp + FFmpeg) with a modern, lightweight UI."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Iris Transcode contributors" }]
+keywords = ["video", "downloader", "converter", "ffmpeg", "yt-dlp", "hls", "prores", "dnxhr"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Video :: Conversion",
+]
+dependencies = [
+    "PySide6-Essentials>=6.6",
+    "yt-dlp[default]>=2025.1.1",
+    "playwright>=1.40",  # "Buscar no navegador" (drives the installed Edge/Chrome)
+]
+
+[project.optional-dependencies]
+sniffer = []  # kept for compatibility: Playwright is now a core dependency
+dev = ["pytest>=8", "ruff>=0.5", "pyinstaller>=6"]
+
+[project.scripts]
+iris-transcode = "iris_transcode.app:main"
+
+[project.gui-scripts]
+iris-transcode-gui = "iris_transcode.app:main"
+
+[project.urls]
+Homepage = "https://github.com/giutr909/Iris-Transcode"
+
+[tool.hatch.version]
+path = "src/iris_transcode/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/iris_transcode"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = ["ffmpeg: needs a real FFmpeg binary"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]

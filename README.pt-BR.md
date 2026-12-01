@@ -1,6 +1,6 @@
 # Iris Transcode
 
-**Documentação:** [Guia do usuário](docs/GUIA_DO_USUARIO.md) · [User guide (en)](docs/USER_GUIDE.md) · [Códigos de erro](docs/ERROS.md) · [Referência do código](docs/API.md) · [Arquitetura](docs/ARCHITECTURE.md)
+**Documentação:** [Guia do usuário](x64/docs/GUIA_DO_USUARIO.md) · [User guide (en)](x64/docs/USER_GUIDE.md) · [Códigos de erro](x64/docs/ERROS.md) · [Referência do código](x64/docs/API.md) · [Arquitetura](x64/docs/ARCHITECTURE.md)
 
 **Baixador e conversor de vídeo de código aberto** — aplicativo desktop leve e moderno, construído sobre [yt-dlp](https://github.com/yt-dlp/yt-dlp) e [FFmpeg](https://ffmpeg.org).
 
@@ -26,7 +26,16 @@
 - Cor: **Rec.709, Rec.2020, DCI-P3, sRGB**, níveis Limited/Full, **tone mapping HDR → SDR**.
 - Predefinições rápidas e predefinições próprias, salvas no app e importáveis/exportáveis em XML.
 
-O que o seu FFmpeg não consegue codificar aparece desabilitado. A matriz completa está em [docs/FORMATS.md](docs/FORMATS.md).
+O que o seu FFmpeg não consegue codificar aparece desabilitado. A matriz completa está em [docs/FORMATS.md](x64/docs/FORMATS.md).
+
+## Organização do projeto
+
+| Pasta | Edição | Situação |
+|---|---|---|
+| [`x64/`](x64) | Windows 10/11 64 bits (PySide6 / Qt 6) | ✅ Versão atual |
+| [`x86/`](x86) | Windows 8.1+ 32 e 64 bits (PySide2 / Qt 5.15) | 🚧 Em desenvolvimento |
+
+As duas edições são cópias independentes: o trabalho em `x86/` nunca altera o app x64 já lançado.
 
 ## Requisitos mínimos
 
@@ -63,11 +72,12 @@ enquanto, rode a partir do código (abaixo). Ajuda com testes é bem-vinda — v
 ### Gerar o executável
 
 ```bash
+cd x64
 pip install -e . "pyinstaller>=6" pillow
 python scripts/build.py          # resultado em ./release
 ```
 
-O script baixa FFmpeg (build GPL completo do BtbN) e Deno com verificação SHA-256, roda o PyInstaller ([packaging/iris-transcode.spec](packaging/iris-transcode.spec)), testa o executável (`IrisTranscode --self-test`) e empacota para o sistema atual: instalador Inno Setup + zip no Windows (o único alvo testado até agora). Os alvos `.deb` + `.tar.gz` (Linux) e `.dmg` (macOS) existem, mas são **experimentais e não testados**; no macOS o FFmpeg não é baixado — use `--ffmpeg-dir` ou o app usará o `ffmpeg` do Homebrew. Cada sistema precisa ser compilado nele mesmo — o workflow [release.yml](.github/workflows/release.yml) roda o build nos três ao publicar uma tag `v*` (ou manualmente em *Actions → Release → Run workflow*).
+O script baixa FFmpeg (build GPL completo do BtbN) e Deno com verificação SHA-256, roda o PyInstaller ([x64/packaging/iris-transcode.spec](x64/packaging/iris-transcode.spec)), testa o executável (`IrisTranscode --self-test`) e empacota para o sistema atual: instalador Inno Setup + zip no Windows (o único alvo testado até agora). Os alvos `.deb` + `.tar.gz` (Linux) e `.dmg` (macOS) existem, mas são **experimentais e não testados**; no macOS o FFmpeg não é baixado — use `--ffmpeg-dir` ou o app usará o `ffmpeg` do Homebrew. Cada sistema precisa ser compilado nele mesmo — o workflow [release.yml](.github/workflows/release.yml) roda o build nos três ao publicar uma tag `v*` (ou manualmente em *Actions → Release → Run workflow*).
 
 ## Instalação a partir do código
 
@@ -76,7 +86,7 @@ Por enquanto, esta é a forma de usar o Iris Transcode no Linux e no macOS.
 Requisitos: Python ≥ 3.10 e FFmpeg (no `PATH` ou em `./bin`). Linux: `sudo apt install ffmpeg` (ou o pacote da sua distro); macOS: `brew install ffmpeg`. No Windows, para usar o mesmo FFmpeg completo e o Deno do executável, rode `python scripts/build.py --tools-only` (coloca tudo em `./bin`).
 
 ```bash
-git clone https://github.com/giutr909/Iris-Transcode && cd Iris-Transcode
+git clone https://github.com/giutr909/Iris-Transcode && cd Iris-Transcode/x64
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e .
 iris-transcode                                             # ou: python -m iris_transcode
@@ -101,8 +111,8 @@ python scripts/gen_formats_doc.py   # regenera docs/FORMATS.md
 python scripts/gen_docs.py          # regenera docs/API.md e docs/ERROS.md
 ```
 
-Veja [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [CONTRIBUTING.md](CONTRIBUTING.md).
+Veja [docs/ARCHITECTURE.md](x64/docs/ARCHITECTURE.md) e [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licença
 
-O código do Iris Transcode está sob a [licença MIT](LICENSE). Ele chama o FFmpeg como programa externo e usa yt-dlp (Unlicense), PySide6/Qt (LGPL v3) e Playwright (Apache 2.0) como bibliotecas. Os executáveis prontos também incluem um build **GPL** do FFmpeg e outros componentes de terceiros, cada um com sua licença — veja [THIRD_PARTY_NOTICES.txt](packaging/THIRD_PARTY_NOTICES.txt).
+O código do Iris Transcode está sob a [licença MIT](LICENSE). Ele chama o FFmpeg como programa externo e usa yt-dlp (Unlicense), PySide6/Qt (LGPL v3) e Playwright (Apache 2.0) como bibliotecas. Os executáveis prontos também incluem um build **GPL** do FFmpeg e outros componentes de terceiros, cada um com sua licença — veja [THIRD_PARTY_NOTICES.txt](x64/packaging/THIRD_PARTY_NOTICES.txt).

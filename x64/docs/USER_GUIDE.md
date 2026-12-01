@@ -15,7 +15,7 @@ Other documents: [Error codes](ERROS.md) · [Code reference](API.md) · [Archite
 | Windows (portable) | `IrisTranscode-<ver>-windows-x64.zip` | Extract and run `IrisTranscode.exe`. |
 
 **Linux and macOS:** no ready-made executable has been released or tested for these systems yet. You can run Iris
-Transcode from source (Python ≥ 3.10 + FFmpeg) — see [Install from source](../README.md#install-from-source).
+Transcode from source (Python ≥ 3.10 + FFmpeg) — see [Install from source](../../README.md#install-from-source).
 
 **Coming from OpenDL?** Iris Transcode is OpenDL's new name. On Windows the installer removes the old OpenDL install,
 and your settings are copied over on first launch.
