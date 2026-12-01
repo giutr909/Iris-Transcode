@@ -44,6 +44,36 @@ O que o seu FFmpeg não consegue codificar aparece desabilitado. A matriz comple
 
 Opcional, em todos os casos: **Microsoft Edge ou Google Chrome** instalado, para usar a *busca no navegador*; um navegador com sessão iniciada se quiser repassar os cookies dele aos downloads.
 
+**Edição 32 bits / legacy (`…-windows-legacy-x86`):**
+
+| | Instalador / portátil |
+|---|---|
+| **Sistema** | Windows 8.1 ou 10, 32 bits (x86) ou 64 bits, com o Universal C Runtime (KB2999226, instalado pelo Windows Update; já vem no Windows 10) |
+| **Administrador** | Não precisa |
+| **Espaço em disco** | 4 GB livres |
+| **Processador** | x86 com SSE2, 2 núcleos ou mais |
+| **Memória RAM** | 4 GB (o máximo que um Windows 32 bits usa) |
+| **Python / FFmpeg** | Embutidos (o Deno não; veja [Compatibilidade](#compatibilidade)) |
+| **Compilar** | Python 3.11 32 bits — veja [x86/README.md](x86/README.md) |
+
+## Compatibilidade
+
+Existem duas edições. A **edição x64** é a principal; a **edição 32 bits / legacy** existe para PCs mais antigos e tem
+estas limitações em relação a ela:
+
+| | Edição x64 | Edição 32 bits / legacy |
+|---|---|---|
+| Windows | 10 e 11, 64 bits | 8.1 e 10, 32 bits (também roda em 64 bits) |
+| Interface | Qt 6 (PySide6) | Qt 5.15 (PyQt5) — mesmas telas e opções |
+| Encoders SVT-AV1 e VVC/H.266 | ✅ | ❌ Não existem em 32 bits; o app os desabilita. O AV1 continua disponível pelo libaom, mas bem mais lento (104 s contra 1,6 s no mesmo vídeo de teste) |
+| Busca no navegador | ✅ | ❌ Escondida — o Playwright não tem versão 32 bits |
+| Deno (runtime JavaScript exigido pelo YouTube) | ✅ Embutido | ❌ Não existe para Windows 32 bits. O yt-dlp usa o Node.js se estiver instalado; sem ele, alguns vídeos do YouTube podem falhar ou aparecer com menos formatos |
+| Licença do app empacotado | Código MIT + Qt LGPL | Código MIT, mas o executável é distribuído sob **GPL v3** (o PyQt5 é GPL) |
+| Requisito extra | — | No Windows 8.1, é preciso o Universal C Runtime (KB2999226) |
+| Testado em | Windows 10/11 64 bits | Só Windows 11 64 bits — **ainda não testado num Windows 8.1 ou Windows 10 32 bits de verdade** |
+
+Relatos de quem usa Windows 8.1 ou Windows 10 32 bits são muito bem-vindos — veja [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Download (executável pronto)
 
 Baixe em [Releases](https://github.com/giutr909/Iris-Transcode/releases) — não precisa instalar Python; o FFmpeg e o Deno já vêm embutidos.
@@ -51,6 +81,7 @@ Baixe em [Releases](https://github.com/giutr909/Iris-Transcode/releases) — nã
 | Sistema | Situação | Arquivo |
 |---|---|---|
 | Windows 10/11 (x64) | ✅ Disponível e testado | `IrisTranscode-<versão>-windows-x64-setup.exe` (instalador, sem admin) ou `…-windows-x64.zip` (portátil: extraia e rode `IrisTranscode.exe`) |
+| Windows 8.1/10 (32 bits, x86) | 🧪 Novo — compilado e testado só no Windows 11; [tem limitações](#compatibilidade) | `IrisTranscode-<versão>-windows-legacy-x86-setup.exe` (instala como *Iris Transcode Legacy*, ao lado da edição x64) ou `…-windows-legacy-x86.zip` |
 | Linux (x64) | 🚧 Ainda não lançado | — |
 | macOS (Apple Silicon) | 🚧 Ainda não lançado | — |
 
@@ -88,6 +119,7 @@ Recomenda-se um build completo (x264, x265, SVT-AV1, VP9, zimg, …): [BtbN](htt
 ## Limites e aviso legal
 
 - **DRM não é contornado.** Streams protegidos (Widevine/PlayReady/FairPlay) são informados como não suportados.
+- **O MXF exige taxa de quadros de broadcast (23,976 fps ou mais).** Origens abaixo disso (ex.: 10, 12, 15 ou 20 fps — gravações de tela, vídeos antigos da internet) falham ao converter para MXF com a taxa em *Original*, em qualquer codec e nas duas edições. Escolha 24, 25 ou 29,97 fps em *Taxa de quadros*, ou use MOV.
 - Indisponíveis como saída: **LXF** (o FFmpeg não tem muxer; serve como entrada) e **VC-1/WMV 9** (somente decodificação; WMV 7/8 funciona).
 - Baixe apenas conteúdo seu ou que você tenha permissão para baixar, respeitando os termos dos sites e a lei local. O uso é de sua responsabilidade.
 
