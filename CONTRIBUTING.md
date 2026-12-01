@@ -4,7 +4,11 @@ Thanks for helping! Bug reports, new presets and translations are all welcome.
 
 ## Setup
 
+The repository holds two editions of the app: `x64/` (current release, Windows 10/11 64-bit) and `x86/`
+(legacy edition in progress, Windows 8.1+ 32/64-bit). Work inside the folder of the edition you are changing.
+
 ```bash
+cd x64                                           # or: cd x86
 python -m venv .venv && . .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 ```
