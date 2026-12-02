@@ -227,7 +227,7 @@ congelado e continua exatamente do mesmo ponto.
 |---|---|---|
 | **Pasta de saída padrão** | pasta **Downloads** do usuário | Onde downloads e conversões são salvos. O botão **Downloads** volta ao padrão. |
 | **Idioma** | idioma do sistema | Português (Brasil), English ou Español. Aplica na hora, sem reiniciar. |
-| **Tema** | Escuro | Escuro ou Claro. |
+| **Tema** | Claro | Claro ou Escuro. O botão no pé da barra lateral também troca o tema e já salva a escolha; **Restaurar padrão** volta ao claro. |
 | **Tarefas simultâneas** | 4 | Quantos downloads/conversões rodam ao mesmo tempo. **0 = sem limite**. |
 | **Ao fechar a janela** | Perguntar | Perguntar, Minimizar para a bandeja ou Sair (veja a seção 7). |
 

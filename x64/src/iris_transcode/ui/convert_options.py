@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMenu,
     QMessageBox,
+    QPushButton,
     QSlider,
     QSpinBox,
     QTabWidget,
@@ -48,6 +49,7 @@ from ..core.presets import (
 )
 from ..core.settings import ConvertSettings, quick_presets
 from ..i18n import tr
+from .chrome import FadeLabel, wrap_long_checkboxes
 from .common import Segmented, fill_combo, select_data, set_item_enabled
 from .context import AppContext
 
@@ -100,6 +102,7 @@ def _form() -> QFormLayout:
     f.setHorizontalSpacing(16)
     f.setVerticalSpacing(10)
     f.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+    f.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)  # narrow window: label goes above its field
     return f
 
 
@@ -134,7 +137,7 @@ class ConvertOptions(QWidget):
         self.kind.changed.connect(lambda _k: self._on_kind())
         self.preset = QComboBox()
         self.preset.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.preset.setMinimumContentsLength(16)
+        self.preset.setMinimumContentsLength(10)
         self._presets = quick_presets()
         self.preset.activated.connect(self._apply_preset)
         self.preset_menu_btn = QToolButton()
@@ -162,15 +165,22 @@ class ConvertOptions(QWidget):
         self._build_audio_tab()
         self._build_image_tab()
         self._build_color_tab()
-        self.issues = QLabel()
+        self.issues = FadeLabel()
         self.issues.setObjectName("warn")
         self.issues.setWordWrap(True)
         root.addWidget(self.issues)
+        # narrow window: boxes may shrink (long items are elided), long check boxes take two lines
+        for c in self.findChildren(QComboBox):
+            if c is not self.preset:
+                c.setMinimumContentsLength(min(c.minimumContentsLength(), 6))
+        wrap_long_checkboxes(self)
+        for b in self.kind.findChildren(QPushButton):
+            b.setProperty("compact", True)
 
     def _combo(self, handler=None) -> QComboBox:
         c = QComboBox()
         c.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        c.setMinimumContentsLength(10)
+        c.setMinimumContentsLength(6)
         if handler:
             c.currentIndexChanged.connect(lambda _i: None if self._busy else handler())
         return c

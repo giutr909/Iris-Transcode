@@ -20,6 +20,7 @@ class AppContext(QObject):
     capsReady = Signal()
     configChanged = Signal()
     languageChanged = Signal(str)
+    themeChanged = Signal(str)  # "light" | "dark" — already saved in the config
 
     def __init__(self) -> None:
         super().__init__()
@@ -48,6 +49,13 @@ class AppContext(QObject):
         threading.Thread(target=work, daemon=True).start()
 
     # --- config ------------------------------------------------------------ #
+    def set_theme(self, theme: str) -> None:
+        """Switch light/dark, save it right away and tell the window (stylesheet + painted parts)."""
+        theme = theme if theme in ("light", "dark") else "light"
+        self.config.theme = theme
+        self.save()
+        self.themeChanged.emit(theme)
+
     def save(self) -> None:
         """Save the configuration and apply it (queue limit...)."""
         save_config(self.config)

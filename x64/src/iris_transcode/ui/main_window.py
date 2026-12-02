@@ -1,8 +1,8 @@
-"""Main window: sidebar navigation + pages, system-tray icon and close-to-background."""
+"""Main window: frameless Aurora window with sidebar navigation + pages, system-tray icon and close-to-background."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QDragEnterEvent, QDropEvent, QIcon
 from PySide6.QtWidgets import (
     QApplication,
@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QStackedWidget,
     QSystemTrayIcon,
     QVBoxLayout,
@@ -25,11 +26,13 @@ from .. import __version__
 from ..core.jobs import DONE, FAILED, QUEUED, RUNNING
 from ..core.paths import is_frozen
 from ..i18n import tr
+from . import chrome
 from .context import AppContext
 from .convert_page import ConvertPage
 from .download_page import DownloadPage
 from .queue_page import QueuePage
 from .settings_page import SettingsPage
+from .theme import PALETTES, stylesheet
 
 
 class MainWindow(QMainWindow):
@@ -43,6 +46,7 @@ class MainWindow(QMainWindow):
         self.resize(1180, 780)
         self.setMinimumSize(980, 640)
         self.setAcceptDrops(True)
+        self.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)  # own macOS-style title buttons
 
         central = QWidget()
         self.setCentralWidget(central)
@@ -57,12 +61,28 @@ class MainWindow(QMainWindow):
         sl = QVBoxLayout(side)
         sl.setContentsMargins(0, 0, 0, 12)
         sl.setSpacing(2)
-        brand = QLabel("Iris Transcode")
+        title_bar = QWidget()  # macOS-style buttons; drag here to move, double-click to maximise
+        title_bar.setFixedHeight(44)
+        tl = QHBoxLayout(title_bar)
+        tl.setContentsMargins(18, 0, 0, 0)
+        tl.addWidget(chrome.TrafficLights(self, self.close, self._minimize))
+        tl.addStretch(1)
+        sl.addWidget(title_bar)
+        # logo: block centred in the sidebar, the two lines left-aligned to each other, subtitle centred below
+        brand_box = QWidget()
+        bb = QVBoxLayout(brand_box)
+        bb.setContentsMargins(0, 0, 0, 0)
+        bb.setSpacing(0)
+        brand = QLabel("IRIS\nTRANSCODE")
         brand.setObjectName("brand")
+        brand.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         sub = QLabel(tr("baixar · converter"))
         sub.setObjectName("brandSub")
-        sl.addWidget(brand)
-        sl.addWidget(sub)
+        sub.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
+        bb.addWidget(brand)
+        bb.addWidget(sub)
+        brand_box.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        sl.addWidget(brand_box, 0, Qt.AlignmentFlag.AlignHCenter)
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
         self.stack = QStackedWidget()
@@ -88,12 +108,20 @@ class MainWindow(QMainWindow):
             self._nav.append(b)
             self.stack.addWidget(page)
         sl.addStretch(1)
+        self.theme_btn = QPushButton()  # light / dark switch (saved immediately)
+        self.theme_btn.setObjectName("themeToggle")
+        self.theme_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.theme_btn.clicked.connect(lambda: ctx.set_theme("dark" if ctx.config.theme == "light" else "light"))
+        sl.addWidget(self.theme_btn)
         root.addWidget(side)
 
         # content (banner + stack)
         content = QVBoxLayout()
         content.setContentsMargins(0, 0, 0, 0)
         content.setSpacing(0)
+        drag_strip = QWidget()  # thin drag area above the pages
+        drag_strip.setFixedHeight(12)
+        content.addWidget(drag_strip)
         self.banner = QFrame()
         self.banner.setStyleSheet("QFrame { background: #4a2a2a; } QLabel { background: transparent; color: #ffb4b4; }")
         bl = QHBoxLayout(self.banner)
@@ -108,6 +136,18 @@ class MainWindow(QMainWindow):
 
         self._build_tray()
         self.show_page(0)
+
+        # Aurora chrome: painted background, sidebar highlight, soft card shadows, page fade
+        self.background = chrome.AuroraBackground(central, ctx.config.theme)
+        chrome.FramelessHelper(self, [title_bar, drag_strip, brand, sub])
+        chrome.NavPills(side, self._nav)
+        self._shadows = [chrome.add_shadow(w, PALETTES[ctx.config.theme]["shadow"])
+                         for w in self.findChildren(QFrame, "card")]
+        chrome.align_form_labels(self)
+        self.stack.currentChanged.connect(lambda i: chrome.fade_in(self.stack.widget(i), chrome.DUR["page"]))
+        ctx.themeChanged.connect(self.apply_theme)
+        self._update_theme_button()
+        QTimer.singleShot(0, lambda: chrome.round_corners(self))
         ctx.capsReady.connect(self._update_banner)
         ctx.jobChanged.connect(self._update_queue_badge)
         ctx.jobChanged.connect(self._notify_job)
@@ -163,6 +203,44 @@ class MainWindow(QMainWindow):
         else:
             self.tray.showMessage(f"{tr('Erro')} {job.error_code}".strip(), job.title, QSystemTrayIcon.MessageIcon.Warning, 4000)
 
+    # ----------------------------------------------------------------- theme -- #
+    def apply_theme(self, theme: str) -> None:
+        """Restyle the app for ``theme`` (stylesheet, painted background, shadows, switch label)."""
+        QApplication.instance().setStyleSheet(stylesheet(theme))
+        self.background.set_theme(theme)
+        for eff in self._shadows:
+            eff.setColor(chrome.rgba(PALETTES[theme]["shadow"]))
+        self._update_theme_button()
+
+    def _update_theme_button(self) -> None:
+        dark = self.ctx.config.theme == "dark"
+        self.theme_btn.setText(tr("☼  Modo claro") if dark else tr("☾  Modo escuro"))
+        self.theme_btn.setToolTip(tr("Alternar entre modo claro e escuro (a escolha fica salva)"))
+
+    # ---------------------------------------------------------------- window -- #
+    def showEvent(self, e) -> None:  # noqa: N802, ANN001
+        super().showEvent(e)
+        if not e.spontaneous():  # opened / restored by the app: appear smoothly
+            self.setWindowOpacity(0.0)
+            QTimer.singleShot(0, lambda: chrome.fade_window(self, 1.0, chrome.DUR["window"]))
+
+    def _fade_out(self, then) -> None:  # noqa: ANN001
+        """Fade the window out, run ``then`` and make it opaque again (for the next time it shows)."""
+        def done() -> None:
+            then()
+            self.setWindowOpacity(1.0)
+        chrome.fade_window(self, 0.0, chrome.DUR["close"], done)
+
+    def _minimize(self) -> None:
+        self._fade_out(self.showMinimized)
+
+    def _quit_now(self) -> None:
+        self._quitting = True
+        if self.tray:
+            self.tray.hide()
+        self.close()
+        QApplication.instance().quit()
+
     # ----------------------------------------------------------------- pages -- #
     def show_page(self, idx: int) -> None:
         """Switch page: 0 Download, 1 Convert, 2 Queue, 3 Settings."""
@@ -170,7 +248,12 @@ class MainWindow(QMainWindow):
         self._nav[idx].setChecked(True)
 
     def _update_banner(self) -> None:
-        self.banner.setVisible(self.ctx.ffmpeg is None)
+        show = self.ctx.ffmpeg is None
+        if show and not self.banner.isVisible() and self.isVisible():
+            self.banner.setVisible(True)
+            chrome.fade_in(self.banner, chrome.DUR["notice"])
+        else:
+            self.banner.setVisible(show)
 
     def _update_queue_badge(self, _job=None) -> None:  # noqa: ANN001
         active = sum(1 for j in self.ctx.queue.jobs if j.status in (QUEUED, RUNNING))
@@ -243,16 +326,13 @@ class MainWindow(QMainWindow):
             if action == "quit":
                 self.ctx.queue.cancel_all()
                 self.ctx.save()
-                self._quitting = True
-                if self.tray:
-                    self.tray.hide()
-                e.accept()
-                QApplication.instance().quit()
+                e.ignore()
+                self._fade_out(self._quit_now)
                 return
         if action == "tray":
             e.ignore()
             self.ctx.save()
-            self._hide_to_tray()
+            self._fade_out(self._hide_to_tray)
             return
         # quit
         active = [j for j in self.ctx.queue.jobs if not j.finished]
@@ -263,11 +343,8 @@ class MainWindow(QMainWindow):
                 return
             self.ctx.queue.cancel_all()
         self.ctx.save()
-        self._quitting = True
-        if self.tray:
-            self.tray.hide()
-        e.accept()
-        QApplication.instance().quit()
+        e.ignore()
+        self._fade_out(self._quit_now)
 
     def dispose(self) -> None:
         """Close silently (used when the window is rebuilt, e.g. after a language change)."""
@@ -275,7 +352,8 @@ class MainWindow(QMainWindow):
         if self.tray:
             self.tray.hide()
         for sig, slot in ((self.ctx.capsReady, self._update_banner), (self.ctx.jobChanged, self._update_queue_badge),
-                          (self.ctx.jobChanged, self._notify_job), (self.ctx.jobChanged, self.queue.on_job)):
+                          (self.ctx.jobChanged, self._notify_job), (self.ctx.jobChanged, self.queue.on_job),
+                          (self.ctx.themeChanged, self.apply_theme)):
             try:
                 sig.disconnect(slot)
             except (RuntimeError, TypeError):

@@ -16,7 +16,7 @@ CONFIG_VERSION = 2
 class AppConfig:
     """Everything the app remembers between runs (saved as JSON in the user's config folder)."""
     output_dir: str = ""
-    theme: str = "dark"  # dark | light
+    theme: str = "light"  # light | dark  (first run = light; "Restaurar padrão" in Settings goes back to it)
     language: str = ""  # pt | en | es  ("" = follow the system language)
     max_jobs: int = 4  # simultaneous tasks; 0 = no limit
     close_action: str = "ask"  # ask | tray | quit

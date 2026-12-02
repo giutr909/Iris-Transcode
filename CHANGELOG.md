@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.0
+- New look (**Aurora**), light and dark: soft colourful gradient background, translucent glass panels and one accent
+  colour used sparingly. **Light is the default on first run**. The switch at the bottom of the sidebar saves the
+  choice at once, and Settings → Theme has **Restore default**.
+- New fonts (SIL Open Font License, bundled): Plus Jakarta Sans for all text and Unbounded for the app name
+  (**IRIS / TRANSCODE**).
+- Frameless window with macOS-style close / minimise / maximise buttons. Drag the window by the sidebar,
+  double-click to maximise, resize by the edges.
+- Smooth animations: windows, menus and dialogs fade in and out, pages cross-fade, status and error messages
+  appear softly, progress bars glide, and the sidebar highlight follows the mouse.
+- Nothing is hidden or cut off any more at the minimum window size (980×640):
+  - Converter: presets move to a second line, form labels go above their fields when space is short, and the
+    file buttons fit.
+  - Queue: the Title column no longer disappears.
+- Queue: columns always fill the table in fixed proportions; headers and contents are centred, with soft
+  separators. Rows grow so long text wraps instead of being cut, and the progress bars are rounded.
+  **Failed or cancelled** items are shown in red (text and bar).
+- Queue: the right-click menu groups its actions (open | pause / restart | cancel | clear) and clearly highlights
+  the item under the mouse.
+- Download: smaller media preview (176×99), to save space.
+
 ## 0.2.2
 - Download: social-media links with **images only** no longer fail with “no video”: a box says the link
   has only images and **OK** downloads them in their original format and resolution (Cancel gives up). Downloading
