@@ -98,7 +98,7 @@ class DownloadPage(QWidget):
         row.addWidget(self.analyze_btn)
         outer.addLayout(row)
 
-        self.status = label("", "muted", wrap=True)
+        self.status = label("", "muted", wrap=True, fade=True)
         outer.addWidget(self.status)
         sniff_row = QHBoxLayout()
         self.sniff_btn = QPushButton(tr("Buscar no navegador (player protegido / dinâmico)…"))
@@ -125,7 +125,7 @@ class DownloadPage(QWidget):
         il = self.info_card.layout()
         il.setContentsMargins(14, 14, 14, 14)
         self.thumb = QLabel()
-        self.thumb.setFixedSize(224, 126)
+        self.thumb.setFixedSize(176, 99)  # 16:9, compact preview
         self.thumb.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.thumb.setStyleSheet("border-radius: 8px; background: #000;")
         il.addWidget(self.thumb)
@@ -133,7 +133,7 @@ class DownloadPage(QWidget):
         self.title_lb = label("", wrap=True)
         self.title_lb.setStyleSheet("font-size: 16px; font-weight: 600;")
         self.meta_lb = label("", "muted", wrap=True)
-        self.warn_lb = label("", "warn", wrap=True)
+        self.warn_lb = label("", "warn", wrap=True, fade=True)
         meta.addWidget(self.title_lb)
         meta.addWidget(self.meta_lb)
         meta.addWidget(self.warn_lb)

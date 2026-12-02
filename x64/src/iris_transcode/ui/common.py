@@ -61,9 +61,14 @@ def card(layout: QVBoxLayout | QHBoxLayout | None = None) -> QFrame:
     return f
 
 
-def label(text: str, name: str = "", wrap: bool = False) -> QLabel:
-    """A translated QLabel with an optional style name (title, subtitle, muted, warn...)."""
-    lb = QLabel(tr(text))
+def label(text: str, name: str = "", wrap: bool = False, fade: bool = False) -> QLabel:
+    """A translated QLabel with an optional style name (title, subtitle, muted, warn...).
+
+    ``fade=True``: new texts appear smoothly (status lines, warnings, errors, completions).
+    """
+    from .chrome import FadeLabel
+
+    lb = (FadeLabel if fade else QLabel)(tr(text))
     if name:
         lb.setObjectName(name)
     lb.setWordWrap(wrap)

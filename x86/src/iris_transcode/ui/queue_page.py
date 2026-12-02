@@ -7,8 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PyQt5.QtCore import QPoint, Qt, QUrl
-from PyQt5.QtGui import QDesktopServices
+from PyQt5.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer, QUrl
+from PyQt5.QtGui import QBrush, QColor, QDesktopServices
 from PyQt5.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
@@ -27,10 +27,15 @@ from ..core.jobs import CANCELLED, DONE, FAILED, QUEUED, RUNNING, Job
 from ..i18n import tr
 from .common import label
 from .context import AppContext
+from .theme import PALETTES, QUEUE_ROW_STEPS
 
 _STATUS = {QUEUED: "Na fila", RUNNING: "Em andamento", DONE: "Concluído", FAILED: "Erro", CANCELLED: "Cancelado"}
 _KIND = {"download": "Download", "convert": "Conversão"}
 _ID_ROLE = Qt.ItemDataRole.UserRole
+# share of the table width per column (Tipo, Título, Estado, Progresso, Velocidade, Codificador)
+_COL_SHARE = (0.10, 0.22, 0.14, 0.17, 0.11, 0.26)
+_SHORT_COLS = (0, 4)  # Tipo and Velocidade: never shorter than their longest text
+_FAILED = (FAILED, CANCELLED)  # the whole row and its bar turn red
 
 
 def open_in_folder(path: Path) -> None:
@@ -95,10 +100,9 @@ class QueuePage(QWidget):
         self.table.customContextMenuRequested.connect(self._context_menu)
         self.table.verticalHeader().hide()
         self.table.verticalHeader().setDefaultSectionSize(44)
-        hh = self.table.horizontalHeader()
-        hh.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        for c, w in ((0, 100), (2, 130), (3, 190), (4, 100), (5, 220)):
-            self.table.setColumnWidth(c, w)
+        self.table.horizontalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._layout = _QueueLayout(self.table, self._jobs, lambda: ctx.config.theme)
+        ctx.themeChanged.connect(lambda _t: self._layout.refresh())
         self.table.itemDoubleClicked.connect(self._double_clicked)
         root.addWidget(self.table, 1)
         self.empty = label("Nada na fila ainda.", "muted")
@@ -211,8 +215,10 @@ class QueuePage(QWidget):
             a_toggle.setEnabled(any(j.can_pause for j in jobs))
         a_restart = menu.addAction(tr("Reiniciar"))
         a_restart.setEnabled(any(j.status != QUEUED for j in jobs))
+        menu.addSeparator()
         a_cancel = menu.addAction(tr("Cancelar"))
         a_cancel.setEnabled(any(not j.finished for j in jobs))
+        menu.addSeparator()
         a_clear = menu.addAction(tr("Limpar"))
         a_clear.setEnabled(any(j.finished for j in jobs))
         chosen = menu.exec(self.table.viewport().mapToGlobal(pos))
@@ -268,3 +274,109 @@ class QueuePage(QWidget):
 
     def _clear_errors(self) -> None:
         self._remove_rows([j for j in self._jobs.values() if j.status == FAILED])
+
+
+class _QueueLayout(QObject):
+    """Keeps the queue table readable at any window size.
+
+    * columns always fill the table width (no sideways scrolling), in the proportions of ``_COL_SHARE``;
+      no column gets narrower than its longest word (Tipo / Velocidade: their longest text);
+    * header and cell texts are centred; rows grow in 18 px steps so wrapped text is never elided, and
+      the progress bar stays vertically centred (QSS margin per ``row`` property);
+    * failed or cancelled tasks: the whole row text and the bar turn red.
+    """
+
+    def __init__(self, table: QTableWidget, jobs: dict, theme) -> None:  # noqa: ANN001
+        super().__init__(table)
+        self.t, self.jobs, self.theme = table, jobs, theme
+        hh = table.horizontalHeader()
+        hh.setStretchLastSection(False)
+        for c in range(table.columnCount()):
+            hh.setSectionResizeMode(c, QHeaderView.ResizeMode.Fixed)
+        table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        table.setWordWrap(True)
+        table.setShowGrid(False)
+        table.viewport().installEventFilter(self)
+        self.timer = QTimer(self, singleShot=True, interval=60)
+        self.timer.timeout.connect(self.refresh)
+        m = table.model()
+        for sig in (m.rowsInserted, m.rowsRemoved, m.dataChanged):
+            sig.connect(lambda *_a: self.timer.isActive() or self.timer.start())
+        QTimer.singleShot(0, self.refresh)
+
+    def eventFilter(self, obj, ev) -> bool:  # noqa: N802, ANN001
+        if ev.type() == QEvent.Type.Resize:
+            self.refresh()
+        return False
+
+    def _min_width(self, c: int, whole: bool) -> int:
+        fm = self.t.fontMetrics()
+        head = self.t.horizontalHeaderItem(c)
+        texts = [self.t.item(r, c).text() for r in range(self.t.rowCount()) if self.t.item(r, c) is not None]
+        if not whole:
+            texts = [w for t in texts for w in t.split()]
+        return max([fm.horizontalAdvance(head.text() if head else "")] + [fm.horizontalAdvance(t) for t in texts]) + 34
+
+    def _widths(self) -> list[int]:
+        total, n = self.t.viewport().width(), self.t.columnCount()
+        share = list(_COL_SHARE[:n]) if n <= len(_COL_SHARE) else [1 / n] * n
+        minimum = [self._min_width(c, c in _SHORT_COLS) for c in range(n)]
+        if n > 3:
+            minimum[3] = max(minimum[3], 120)  # progress bar stays readable
+        fixed: set[int] = set()
+        while True:  # columns that would fall below their minimum get it; the rest is shared again
+            rest = total - sum(minimum[c] for c in fixed)
+            weight = sum(share[c] for c in range(n) if c not in fixed) or 1
+            new = {c for c in range(n) if c not in fixed and rest * share[c] / weight < minimum[c]}
+            if not new:
+                break
+            fixed |= new
+        free = [c for c in range(n) if c not in fixed]
+        widths, used = [0] * n, 0
+        for c in range(n):
+            if c in fixed:
+                widths[c] = minimum[c]
+            elif free and c == free[-1]:
+                widths[c] = total - used - sum(minimum[x] for x in fixed if x > c)
+            else:
+                widths[c] = int(rest * share[c] / weight)
+            used += widths[c]
+        return widths
+
+    def _failed(self, row: int) -> bool:
+        it = self.t.item(row, 0)
+        job = self.jobs.get(it.data(_ID_ROLE)) if it is not None else None
+        return getattr(job, "status", "") in _FAILED
+
+    def refresh(self) -> None:
+        widths = self._widths()
+        for c, w in enumerate(widths):
+            self.t.setColumnWidth(c, w)
+        centre = Qt.AlignmentFlag.AlignCenter
+        wrap = int(centre) | int(Qt.TextFlag.TextWordWrap)
+        fm = self.t.fontMetrics()
+        red = QBrush(QColor(PALETTES.get(self.theme(), PALETTES["light"])["failed"]))
+        for r in range(self.t.rowCount()):
+            failed = self._failed(r)
+            height = 44
+            for c in range(self.t.columnCount()):
+                it = self.t.item(r, c)
+                if it is None:
+                    continue
+                if it.textAlignment() != int(centre):
+                    it.setTextAlignment(centre)
+                brush = red if failed else QBrush()
+                if it.foreground() != brush:
+                    it.setForeground(brush)
+                box = fm.boundingRect(QRect(0, 0, max(20, widths[c] - 36), 10000), wrap, it.text())
+                height = max(height, box.height() + 18)
+            step = min(QUEUE_ROW_STEPS - 1, -(-(height - 44) // 18))
+            self.t.setRowHeight(r, 44 + 18 * step)
+            pb = self.t.cellWidget(r, 3)
+            if pb is None:
+                continue
+            if bool(pb.property("failed")) != failed or pb.property("row") != step:
+                pb.setProperty("failed", failed)
+                pb.setProperty("row", step)
+                pb.style().unpolish(pb)
+                pb.style().polish(pb)
