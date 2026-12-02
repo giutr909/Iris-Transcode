@@ -8,9 +8,9 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
-from PyQt5.QtCore import Qt, QTimer
+from PyQt5.QtCore import QSize, Qt, QTimer
 from PyQt5.QtCore import pyqtSignal as Signal
-from PyQt5.QtGui import QGuiApplication, QPixmap
+from PyQt5.QtGui import QGuiApplication, QIcon, QPixmap
 from PyQt5.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -18,6 +18,8 @@ from PyQt5.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMessageBox,
     QPushButton,
     QScrollArea,
@@ -30,6 +32,7 @@ from ..core.downloader import (
     AUDIO_CHANNELS,
     AUDIO_DEFAULT_QUALITY,
     AUDIO_FORMATS,
+    IMAGE_EXTS,
     MERGE_CONTAINERS,
     QUALITIES,
     DownloadFailure,
@@ -37,6 +40,7 @@ from ..core.downloader import (
     audio_quality_items,
     audio_rate_items,
     download,
+    download_summary,
     fetch_info,
     human_bytes,
 )
@@ -50,12 +54,14 @@ from .context import AppContext
 from .sniffer_dialog import SnifferDialog
 
 SLOW_ANALYSIS_SECS = 8  # after this, suggest downloading straight away
+_MEDIA_ROLE = Qt.ItemDataRole.UserRole
 
 
 class DownloadPage(QWidget):
     """Download page: paste a link, optionally analyse it, choose video quality or audio-only format."""
     analyzed = Signal(int, object, str)  # request id, info dict | None, error
     thumbLoaded = Signal(bytes)
+    mediaThumbLoaded = Signal(int, int, bytes)  # analysis id, row of the media list, image data
 
     def __init__(self, ctx: AppContext) -> None:
         super().__init__()
@@ -138,6 +144,33 @@ class DownloadPage(QWidget):
         il.addLayout(meta, 1)
         body.addWidget(self.info_card)
         self.info_card.hide()
+
+        # media of a post (carousel / images): download all of them or only the ones ticked
+        self.media_card = card(QVBoxLayout())
+        ml = self.media_card.layout()
+        ml.setContentsMargins(16, 12, 16, 12)
+        ml.setSpacing(8)
+        mhead = QHBoxLayout()
+        self.media_lb = label("", wrap=True)
+        self.media_lb.setStyleSheet("font-weight: 600;")
+        all_btn = QPushButton(tr("Todas"))
+        all_btn.clicked.connect(lambda: self._check_media(True))
+        none_btn = QPushButton(tr("Nenhuma"))
+        none_btn.clicked.connect(lambda: self._check_media(False))
+        mhead.addWidget(self.media_lb, 1)
+        mhead.addWidget(all_btn)
+        mhead.addWidget(none_btn)
+        ml.addLayout(mhead)
+        self.media_list = QListWidget()
+        self.media_list.setIconSize(QSize(96, 64))
+        self.media_list.setMinimumHeight(150)
+        self.media_list.setMaximumHeight(260)
+        self.media_list.itemChanged.connect(lambda _it: self._update_media_label())
+        ml.addWidget(self.media_list)
+        ml.addWidget(label("Marque as mídias que deseja baixar. Imagens são salvas no formato e resolução originais.",
+                           "muted", wrap=True))
+        body.addWidget(self.media_card)
+        self.media_card.hide()
 
         # options
         opt = card(QVBoxLayout())
@@ -234,6 +267,7 @@ class DownloadPage(QWidget):
 
         self.analyzed.connect(self._on_analyzed)
         self.thumbLoaded.connect(self._on_thumb)
+        self.mediaThumbLoaded.connect(self._on_media_thumb)
         self.mode.set_value(prefs.get("mode", "video"))
         self._on_audio_format(prefs.get("audio_quality", ""), prefs.get("audio_rate", "source"))
 
@@ -316,7 +350,8 @@ class DownloadPage(QWidget):
             format_id=self.format_id.currentData() or "",
             subtitles=self.subs.isChecked(), sub_langs=self.sub_langs.text(), embed_subs=self.embed_subs.isChecked(),
             thumbnail=self.thumb_cb.isChecked(), metadata=self.meta_cb.isChecked(),
-            playlist=self.playlist.isVisible() and self.playlist.isChecked(), cookies_browser=cfg.cookies_browser,
+            playlist=self.playlist.isVisible() and self.playlist.isChecked(), playlist_folder=cfg.playlist_folder,
+            cookies_browser=cfg.cookies_browser,
             cookies_file=cfg.cookies_file, proxy=cfg.proxy, rate_limit=cfg.rate_limit,
             concurrent_fragments=cfg.concurrent_fragments, prefer_ffmpeg_hls=self.hls_ffmpeg.isChecked(),
             is_playlist=self.playlist.isVisible() and self.playlist.isChecked(),
@@ -351,6 +386,7 @@ class DownloadPage(QWidget):
         if self.info is not None:
             self.info = None
             self.info_card.hide()
+            self._show_media([])
             self.playlist.hide()
             self._fill_formats()
 
@@ -399,6 +435,7 @@ class DownloadPage(QWidget):
         if info is None:
             self.info = None
             self.info_card.hide()
+            self._show_media([])
             msg = error or tr("falha desconhecida")
             if "Unable to extract" in msg and tr("Buscar no navegador") not in msg:
                 msg += "\n" + tr("➜ Tente “Buscar no navegador” ou clique em “Baixar” sem analisar.")
@@ -413,6 +450,11 @@ class DownloadPage(QWidget):
         bits = [b for b in (info["uploader"], format_duration(info["duration"]) if info["duration"] else "", info["extractor"]) if b]
         if info["is_playlist"]:
             bits.append(tr("playlist · {n} itens", n=info["count"]))
+        media = info.get("media") or []
+        if info.get("images_only"):
+            bits.append(tr("somente imagens · {n}", n=len(media)))
+        elif media:
+            bits.append(tr("post com {n} mídias", n=len(media)))
         self.meta_lb.setText(" · ".join(bits))
         self.warn_lb.setText(tr("⚠ Conteúdo protegido por DRM — não pode ser baixado.") if info["drm"] else "")
         self.thumb.setPixmap(QPixmap())
@@ -429,7 +471,60 @@ class DownloadPage(QWidget):
         if not self.playlist.isVisible():  # first analysis of this link: default = what the link points to
             self.playlist.setChecked(info["is_playlist"])
         self.playlist.setVisible(info["playlist_available"])
+        self._show_media(media if len(media) > 1 else [])
         self._sync()
+
+    # ------------------------------------------------------------ post media -- #
+    def _show_media(self, media: list[dict]) -> None:
+        """List the media of a post (one row each, ticked) — hidden for a single item / plain video."""
+        self.media_list.blockSignals(True)
+        self.media_list.clear()
+        for row, m in enumerate(media):
+            kind = tr("Imagem") if m["kind"] == "image" else tr("Vídeo")
+            text = f"{m.get('index', row + 1)} · {kind}"
+            if m["kind"] == "video" and m.get("duration"):
+                text += f" · {format_duration(m['duration'])}"
+            it = QListWidgetItem(text)
+            it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            it.setCheckState(Qt.CheckState.Checked)
+            it.setData(_MEDIA_ROLE, m)
+            self.media_list.addItem(it)
+            if m.get("thumb"):
+                threading.Thread(target=self._load_media_thumb, args=(self._analysis_id, row, m["thumb"]),
+                                 daemon=True).start()
+        self.media_list.blockSignals(False)
+        self.media_card.setVisible(bool(media))
+        self._update_media_label()
+
+    def _check_media(self, on: bool) -> None:
+        state = Qt.CheckState.Checked if on else Qt.CheckState.Unchecked
+        for i in range(self.media_list.count()):
+            self.media_list.item(i).setCheckState(state)
+
+    def _selected_media(self) -> list[dict]:
+        return [self.media_list.item(i).data(_MEDIA_ROLE) for i in range(self.media_list.count())
+                if self.media_list.item(i).checkState() == Qt.CheckState.Checked]
+
+    def _update_media_label(self) -> None:
+        n = self.media_list.count()
+        self.media_lb.setText(tr("Mídias do post: {k} de {n} selecionada(s)", k=len(self._selected_media()), n=n))
+
+    def _load_media_thumb(self, req: int, row: int, url: str) -> None:
+        try:
+            r = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(r, timeout=15) as resp:  # noqa: S310 - thumbnail from extractor
+                self.mediaThumbLoaded.emit(req, row, resp.read())
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _on_media_thumb(self, req: int, row: int, data: bytes) -> None:
+        if req != self._analysis_id or row >= self.media_list.count():
+            return  # thumbnail of an earlier analysis
+        pm = QPixmap()
+        if pm.loadFromData(data):
+            size = self.media_list.iconSize()
+            self.media_list.item(row).setIcon(QIcon(pm.scaled(size, Qt.AspectRatioMode.KeepAspectRatio,
+                                                              Qt.TransformationMode.SmoothTransformation)))
 
     def _load_thumb(self, url: str) -> None:
         try:
@@ -451,7 +546,21 @@ class DownloadPage(QWidget):
         if not url:
             QMessageBox.information(self, tr("Baixar"), tr("Cole um link primeiro."))
             return
-        if not self.ctx.ffmpeg:
+        media = (self.info or {}).get("media") or []
+        chosen = self._selected_media() if self.media_card.isVisible() else media
+        if media and not chosen:
+            QMessageBox.information(self, tr("Baixar"), tr("Selecione ao menos uma mídia do post."))
+            return
+        images_only = bool(chosen) and all(m["kind"] == "image" for m in chosen)
+        if images_only and (self.info or {}).get("images_only"):
+            answer = QMessageBox.question(
+                self, tr("Somente imagens"),
+                tr("Este link contém apenas imagens ({n}), nenhum vídeo.\n\n"
+                   "Clique em OK para baixar as imagens no formato original.", n=len(chosen)),
+                QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel, QMessageBox.StandardButton.Ok)
+            if answer != QMessageBox.StandardButton.Ok:
+                return
+        if not self.ctx.ffmpeg and not images_only:
             QMessageBox.warning(self, "FFmpeg", tr("FFmpeg não encontrado — necessário para juntar vídeo e áudio. Veja Configurações."))
             return
         if self.analyzing:  # don't wait for a slow analysis: download straight away
@@ -462,7 +571,11 @@ class DownloadPage(QWidget):
         self._remember_prefs()
         self.ctx.save()
         title = self.info["title"] if self.info else url
-        self.submit_download(self._build_options(url), title)
+        opts = self._build_options(url)
+        if chosen:
+            opts.media_items = list(chosen)
+            opts.playlist = opts.is_playlist = False
+        self.submit_download(opts, title)
 
     def submit_download(self, opts: DownloadOptions, title: str) -> None:
         """Queue a download (and the optional conversion afterwards)."""
@@ -480,15 +593,21 @@ class DownloadPage(QWidget):
             paths = download(job, opts, ctx.ffmpeg, (0.0, 0.7 if post else 1.0))
             if not paths:
                 raise DownloadFailure(tr("Nenhum arquivo foi gerado."))
-            if not post:
+            media = [p for p in paths if p.suffix.lower().lstrip(".") not in IMAGE_EXTS]  # images are not converted
+            if not post or not media:
                 return paths[0]
-            out = paths[0]
-            for i, p in enumerate(paths):
-                span = 0.3 / len(paths)
+            out = media[0]
+            for i, p in enumerate(media):
+                span = 0.3 / len(media)
                 out = convert_file(job, p, opts.out_dir, post, ctx.ffmpeg, ctx.caps, (0.7 + i * span, 0.7 + (i + 1) * span))
             return out
 
-        self.ctx.submit(Job("download", title, run, source=opts.url))
+        encoder = download_summary(opts)
+        if post:
+            from ..core.presets import settings_summary
+
+            encoder += " → " + settings_summary(post)
+        self.ctx.submit(Job("download", title, run, source=opts.url, encoder=encoder))
         self.on_submitted()
 
     # ---------------------------------------------------------------- sniffer -- #
@@ -512,7 +631,7 @@ class DownloadPage(QWidget):
             url=m.url, out_dir=Path(self.out.path() or cfg.output_dir), headers=dict(m.headers),
             cookies_file=str(cookies) if cookies else cfg.cookies_file, proxy=cfg.proxy, rate_limit=cfg.rate_limit,
             concurrent_fragments=cfg.concurrent_fragments, filename=m.page_title or "video", quality="best",
-            metadata=False,
+            metadata=False, playlist_folder=cfg.playlist_folder,
         )
         if self.audio_mode:
             opts.quality = "audio"

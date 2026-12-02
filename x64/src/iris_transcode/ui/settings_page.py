@@ -111,6 +111,11 @@ class SettingsPage(QWidget):
         f3.addRow(tr("Fragmentos paralelos (HLS/DASH)"), self.frags)
         f3.addRow(tr("Navegador do “Buscar no navegador”"), self.sniff_browser)
         l3.addLayout(f3)
+        self.playlist_folder = QCheckBox(tr("Criar uma pasta com o nome da playlist ao baixar playlists"))
+        self.playlist_folder.setToolTip(tr("Cada playlist baixada vai para uma pasta nova, dentro da pasta de saída, "
+                                           "com o nome da playlist."))
+        self.playlist_folder.setChecked(cfg.playlist_folder)
+        l3.addWidget(self.playlist_folder)
         l3.addWidget(label("Cookies permitem baixar conteúdo que exige login (sua conta). No Chrome/Edge recentes, prefira Firefox ou um cookies.txt.", "muted", wrap=True))
         body.addWidget(c3)
 
@@ -170,6 +175,7 @@ class SettingsPage(QWidget):
         cfg.proxy = self.proxy.text().strip()
         cfg.rate_limit = self.rate.text().strip()
         cfg.concurrent_fragments = self.frags.value()
+        cfg.playlist_folder = self.playlist_folder.isChecked()
         cfg.sniffer_browser = self.sniff_browser.currentData()
         new_lang = self.language.currentData()
         lang_changed = new_lang != language()

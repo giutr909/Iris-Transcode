@@ -121,7 +121,17 @@ Meu vídeo(2).mp4     ← 2º download
 Meu vídeo(5).mp4     ← 5º download
 ```
 
-Playlists são salvas numa subpasta com o nome da playlist (`Playlist/01 - Título.mp4`).
+Playlists são salvas numa pasta nova com o nome da playlist (`Playlist/01 - Título.mp4`); dá para desligar em
+**Configurações → Download → Criar uma pasta com o nome da playlist**.
+
+### Posts com imagens e carrosséis (Instagram, X/Twitter…)
+
+- **Só imagens:** ao clicar em **Baixar**, uma caixa avisa que o link contém apenas imagens; **OK** baixa as
+  imagens no formato e na resolução originais (JPG, PNG, WebP…), **Cancelar** desiste.
+- **Carrossel (várias mídias):** depois de **Analisar**, aparece a lista *Mídias do post* com miniaturas.
+  Marque todas (**Todas**) ou só as que quiser e clique em **Baixar**. Vídeos seguem as opções de qualidade;
+  imagens são salvas como estão, numeradas pela posição no post (`Título (2).jpg`).
+- Baixando sem analisar, um link que só tem imagens baixa as imagens automaticamente.
 
 ---
 
@@ -182,7 +192,9 @@ Formato do arquivo (pode ser editado à mão; opções ausentes ficam no padrão
 
 ## 5. Fila
 
-Cada linha mostra tipo, título, estado, progresso, velocidade e tempo restante. **Dois cliques** num item concluído
+Cada linha mostra tipo, título, estado, progresso, **velocidade** (MB/s no download; quadros por segundo — fps —
+na conversão de vídeo; MB/s na de áudio) e **codificador** (para que formato/codec a tarefa está gerando, ex.:
+`Apple ProRes 422 HQ + PCM 24-bit · MOV` ou `MP3 · CBR 320 kbps`). **Dois cliques** num item concluído
 reproduz o arquivo; num item com erro mostram o erro completo.
 
 ### Botão direito do mouse
@@ -229,6 +241,7 @@ congelado e continua exatamente do mesmo ponto.
 | **Limite de velocidade** | Ex.: `2M` = 2 MB/s. Vazio = sem limite. |
 | **Fragmentos paralelos** | Quantos pedaços de um vídeo HLS/DASH são baixados ao mesmo tempo. |
 | **Navegador do “Buscar no navegador”** | Edge ou Chrome. |
+| **Criar uma pasta com o nome da playlist** | Ligado: cada playlist vai para uma pasta nova com o nome dela. |
 
 ### Log de erros
 

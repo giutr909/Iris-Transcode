@@ -64,6 +64,12 @@ Plus *Sample rate* and *Channels* (Original, Stereo, Mono).
 downloading, output folder, and **Find in browser** for protected/dynamic players.
 
 **Repeated downloads are never overwritten:** `My video.mp4`, then `My video(2).mp4` … `My video(5).mp4`.
+Playlists are saved in a new folder named after the playlist (Settings → *Create a folder named after the
+playlist*).
+
+**Posts with images / carousels (Instagram, X/Twitter…)** — an images-only link asks for confirmation and
+downloads the images in their original format; after *Analyze*, a carousel lists its media (*Post media*) so
+you can download all of them or only the ones you tick.
 
 ## 4. Convert
 
@@ -85,6 +91,8 @@ Your presets appear with a ★. Format:
 
 ## 5. Queue
 
+Columns: type, title, status, progress, **speed** (MB/s for downloads, fps for video conversions, MB/s for
+audio) and **encoder** (what the task produces, e.g. `Apple ProRes 422 HQ + PCM 24-bit · MOV`).
 Double-click a finished item to play it, or a failed one to read the full error. **Right-click menu:**
 
 | Action | What it does |
@@ -111,6 +119,7 @@ Pausing holds a download's transfer, and freezes FFmpeg during conversions (it c
 | When closing the window | Ask | Ask, Minimize to tray, or Quit. |
 | Browser cookies / cookies file | — | Use your login for content that requires an account. |
 | Proxy, speed limit, parallel fragments | — | Network options. |
+| Create a folder named after the playlist | on | Each playlist goes into a new folder. |
 | **Save an error log as TXT** | off | Appends every error to `IrisTranscode-erros.txt` in the chosen folder. |
 
 ## 7. Closing and running in the background
