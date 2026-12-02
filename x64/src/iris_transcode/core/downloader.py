@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +20,7 @@ from .paths import data_dir, find_bundled
 try:  # yt-dlp is a hard dependency, but keep imports failure-tolerant for tooling
     import yt_dlp
     from yt_dlp.postprocessor.common import PostProcessor
-    from yt_dlp.utils import DownloadCancelled, DownloadError, parse_bytes
+    from yt_dlp.utils import DownloadCancelled, DownloadError, parse_bytes, traverse_obj, update_url_query
 except ImportError:  # pragma: no cover
     yt_dlp = None  # type: ignore[assignment]
     PostProcessor = object  # type: ignore[assignment,misc]
@@ -217,6 +218,9 @@ class DownloadOptions:
     prefer_ffmpeg_hls: bool = False
     is_playlist: bool = False
     filename: str = ""  # optional base name (sniffed pages, direct streams)
+    playlist_folder: bool = True  # playlists go into a folder named after the playlist
+    playlist_items: str = ""  # yt-dlp "playlist_items" (e.g. "2,4"): only these entries of a post / playlist
+    media_items: list[dict[str, Any]] = field(default_factory=list)  # chosen media of a post (images / carousel)
 
 
 def clean(text: str) -> str:
@@ -273,17 +277,26 @@ def _browser_cookie_file(browser: str) -> Path | None:
             return None
 
 
+def looks_like_playlist(url: str) -> bool:
+    """True when a link points to a playlist / album / set (or carries a ``list=`` parameter)."""
+    return has_playlist_param(url) or bool(re.search(r"/(?:playlists?|sets|albums?)(?:[/?#]|$)", url, re.I))
+
+
 def ydl_options(opts: DownloadOptions, ffmpeg: Path | None) -> dict[str, Any]:
     """Full yt-dlp options dict for a download (output template, cookies, proxy, post-processors)."""
     outtmpl = f"%(title).150B{SUFFIX_FIELD}.%(ext)s"
     if opts.filename:
         outtmpl = re.sub(r"[\/:*?\"<>|%]+", "_", opts.filename).strip()[:150] + f"{SUFFIX_FIELD}.%(ext)s"
-    if opts.is_playlist and opts.playlist:
-        outtmpl = f"%(playlist_title|)s/%(playlist_index|)s - %(title).150B{SUFFIX_FIELD}.%(ext)s"
+    elif not opts.playlist_items and (opts.playlist or looks_like_playlist(opts.url)):
+        # playlist entries are numbered; with "playlist folder" on they go into "<playlist name>/"
+        # (both fields are empty for a single video, so the template collapses to the plain title)
+        outtmpl = "%(playlist_index&{} - |)s" + outtmpl
+        if opts.playlist_folder:
+            outtmpl = "%(playlist_title,playlist_id|)s/" + outtmpl
     o: dict[str, Any] = {
         "format": format_selector(opts),
         "outtmpl": str(opts.out_dir / outtmpl),
-        "noplaylist": not opts.playlist,
+        "noplaylist": not (opts.playlist or opts.playlist_items),
         "quiet": True,
         "no_warnings": True,
         "noprogress": True,
@@ -296,6 +309,8 @@ def ydl_options(opts: DownloadOptions, ffmpeg: Path | None) -> dict[str, Any]:
         "http_headers": dict(opts.headers),
         "postprocessors": [],
     }
+    if opts.playlist_items:
+        o["playlist_items"] = opts.playlist_items
     if ffmpeg:
         o["ffmpeg_location"] = str(ffmpeg)
     runtimes = js_runtimes()
@@ -360,6 +375,113 @@ def analysis_options(opts: DownloadOptions, ffmpeg: Path | None) -> dict[str, An
     return o
 
 
+# --------------------------------------------------------------------------- #
+# Posts with images / carousels (Instagram, X/Twitter...): yt-dlp only downloads videos, so the images of a
+# post are listed here and downloaded directly, in their original format.
+# --------------------------------------------------------------------------- #
+_NO_VIDEO = re.compile(r"(?i)\bno video\b|is not a video|no (?:video )?formats? found")
+
+
+def _best_image(entry: dict[str, Any]) -> tuple[str, str]:
+    """(largest, small) image URL of an entry without video (its "thumbnails" are the image itself)."""
+    thumbs = [t for t in entry.get("thumbnails") or [] if isinstance(t, dict) and t.get("url")]
+    if not thumbs:
+        url = entry.get("thumbnail") or ""
+        return url, url
+
+    def area(it: tuple[int, dict[str, Any]]) -> tuple[int, int]:
+        t = it[1]
+        return (t.get("width") or 0) * (t.get("height") or 0), it[0]  # same size: the last one (yt-dlp: best last)
+
+    ranked = sorted(enumerate(thumbs), key=area)
+    small = next((t for _, t in ranked if (t.get("width") or 0) >= 150), ranked[-1][1])
+    return ranked[-1][1]["url"], small["url"]
+
+
+def _media_from_info(info: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Media of a post as resolved by yt-dlp: videos (with formats) and images (entries without formats)."""
+    if not info:
+        return []
+    multi = info.get("_type") in ("playlist", "multi_video")
+    try:
+        entries = list(info.get("entries") or []) if multi else [info]
+    except TypeError:  # lazy playlist: a real playlist, not a post
+        return []
+    items: list[dict[str, Any]] = []
+    for n, e in enumerate(entries, 1):
+        if not isinstance(e, dict) or e.get("_type") in ("url", "url_transparent"):
+            return []  # a playlist of links (YouTube...), not the media of one post
+        title = e.get("title") or info.get("title") or ""
+        if e.get("formats") or e.get("url"):
+            items.append({"index": n, "kind": "video", "url": "", "thumb": e.get("thumbnail") or "", "entry": n,
+                          "title": title, "duration": e.get("duration") or 0})
+            continue
+        big, small = _best_image(e)
+        if big:
+            items.append({"index": n, "kind": "image", "url": big, "thumb": small, "entry": None, "title": title,
+                          "headers": dict(e.get("http_headers") or {})})
+    return items
+
+
+def _twitter_media(ydl: Any, url: str) -> tuple[list[dict[str, Any]], str]:
+    """Every photo and video of a tweet, in order (yt-dlp's extractor drops the photos), and the tweet title."""
+    try:
+        ie = ydl.get_info_extractor("Twitter")
+        if not ie.suitable(url):
+            return [], ""
+        status = ie._extract_status(ie._match_valid_url(url).group("id"))  # noqa: SLF001 - yt-dlp internals
+    except Exception:  # noqa: BLE001 - optional enrichment: fall back to what yt-dlp returned
+        return [], ""
+    medias = traverse_obj(status, ((None, "quoted_status"), "extended_entities", "media", ..., {dict})) or []
+    card = status.get("card") or {}
+    if str(card.get("name") or "").split(":")[-1] == "unified_card":  # media of a card come after the tweet's own
+        try:
+            unified = json.loads(traverse_obj(card, ("binding_values", "unified_card", "string_value")) or "{}")
+        except ValueError:
+            unified = {}
+        medias += traverse_obj(unified, ("media_entities", ..., {dict})) or []
+    text = re.sub(r"\s+https?://\S+", "", (status.get("full_text") or status.get("text") or "").replace("\n", " "))
+    user = (status.get("user") or {}).get("name") or ""
+    title = f"{user} - {text[:72]}".strip(" -")
+    items: list[dict[str, Any]] = []
+    videos = 0
+    for n, m in enumerate(medias, 1):
+        base = m.get("media_url_https") or m.get("media_url") or ""
+        if m.get("type") == "photo":
+            if base:
+                items.append({"index": n, "kind": "image", "url": update_url_query(base, {"name": "orig"}),
+                              "thumb": update_url_query(base, {"name": "small"}), "entry": None, "title": title,
+                              "headers": {}})
+        else:  # video / animated GIF: the n-th video entry of yt-dlp's playlist
+            videos += 1
+            items.append({"index": n, "kind": "video", "url": "", "thumb": base, "entry": videos, "title": title,
+                          "duration": (traverse_obj(m, ("video_info", "duration_millis")) or 0) / 1000})
+    return items, title
+
+
+def _post_media(ydl: Any, url: str, info: dict[str, Any] | None) -> tuple[list[dict[str, Any]], str]:
+    """The media of a post when it has images or several items (empty for a plain video / a playlist)."""
+    items, title = [], ""
+    if (info or {}).get("extractor_key", "Twitter") == "Twitter":
+        items, title = _twitter_media(ydl, url)
+    if not items:
+        items, title = _media_from_info(info), (info or {}).get("title") or ""
+    if any(it["kind"] == "image" for it in items) or len(items) > 1:
+        return items, title
+    return [], title
+
+
+def list_post_media(opts: DownloadOptions, ffmpeg: Path | None = None) -> tuple[list[dict[str, Any]], str]:
+    """Media of a post (see :func:`_post_media`) — used when "Download" is clicked without analysing first."""
+    o = analysis_options(replace(opts, playlist=True), ffmpeg)
+    with yt_dlp.YoutubeDL(o) as ydl:
+        try:
+            info = ydl.extract_info(opts.url, download=False)
+        except DownloadError:
+            info = None
+        return _post_media(ydl, opts.url, info)
+
+
 def fetch_info(opts: DownloadOptions, ffmpeg: Path | None = None) -> dict[str, Any]:
     """Resolve metadata for a URL without downloading. Returns a compact dict for the UI."""
     if yt_dlp is None:
@@ -367,10 +489,19 @@ def fetch_info(opts: DownloadOptions, ffmpeg: Path | None = None) -> dict[str, A
     # A video opened from a playlist/Mix (watch?v=X&list=Y) is analysed as that single video unless the
     # user asked for the playlist; pure playlist links still return the playlist.
     o = analysis_options(opts, ffmpeg)
+    media: list[dict[str, Any]] = []
     try:
         with yt_dlp.YoutubeDL(o) as ydl:
-            info = ydl.extract_info(opts.url, download=False)
-        if info and not info.get("formats") and info.get("_type", "video") == "video":
+            try:
+                info = ydl.extract_info(opts.url, download=False)
+            except DownloadError:
+                media, title = _twitter_media(ydl, opts.url)  # e.g. a tweet with photos only
+                if not media:
+                    raise
+                info = {"title": title or opts.url, "extractor_key": "Twitter", "formats": []}
+            else:
+                media, _title = _post_media(ydl, opts.url, info)
+        if info and not media and not info.get("formats") and info.get("_type", "video") == "video":
             # live streams only offer HLS/DASH (skipped above) and unavailable videos land here too:
             # run the full extraction so the formats — or the real error message — come back
             o.pop("extractor_args", None)
@@ -394,6 +525,10 @@ def fetch_info(opts: DownloadOptions, ffmpeg: Path | None = None) -> dict[str, A
             count = len(info.get("entries") or [])
         except TypeError:  # lazy playlist
             count = info.get("playlist_count") or 0
+    if not thumb and media:
+        thumb = media[0]["thumb"] or media[0]["url"]
+    if media:  # a post: its media are listed one by one, not as a playlist
+        is_playlist, count = False, len(media)
     return {
         "title": info.get("title") or opts.url,
         "uploader": info.get("uploader") or info.get("channel") or "",
@@ -412,8 +547,33 @@ def fetch_info(opts: DownloadOptions, ffmpeg: Path | None = None) -> dict[str, A
             for f in formats
         ],
         "drm": drm,
-        "playlist_available": is_playlist or has_playlist_param(opts.url),
+        "playlist_available": not media and (is_playlist or has_playlist_param(opts.url)),
+        "media": media,
+        "images_only": bool(media) and all(m["kind"] == "image" for m in media),
     }
+
+
+def download_summary(opts: DownloadOptions) -> str:
+    """What a download produces, for the queue's "Encoder" column (e.g. ``Vídeo 1080p · MP4``, ``MP3 · CBR 320 kbps``)."""
+    if opts.media_items:
+        n_img = sum(1 for m in opts.media_items if m["kind"] == "image")
+        n_vid = len(opts.media_items) - n_img
+        bits = ([tr("{n} imagem(ns) · original", n=n_img)] if n_img else []) + \
+               ([tr("{n} vídeo(s)", n=n_vid)] if n_vid else [])
+        return " + ".join(bits)
+    if opts.quality == "audio":
+        fmt = dict(AUDIO_FORMATS).get(opts.audio_format, opts.audio_format.upper())
+        if opts.audio_format in ("", "best"):
+            return tr("Áudio original")
+        q = dict(audio_quality_items(opts.audio_format)).get(
+            opts.audio_quality or AUDIO_DEFAULT_QUALITY.get(opts.audio_format, ""), "")
+        return f"{fmt.split(' (')[0]} · {q}" if q else fmt
+    if opts.format_id:
+        quality = tr("formato {f}", f=opts.format_id)
+    else:
+        quality = tr("melhor qualidade") if opts.quality == "best" else f"{opts.quality}p"
+    container = tr("automático") if opts.container == "auto" else opts.container.upper()
+    return f"{tr('Vídeo')} {quality} · {container}"
 
 
 def human_bytes(n: float | None) -> str:
@@ -544,10 +704,133 @@ class UniqueNamePP(PostProcessor):  # type: ignore[misc,valid-type]
         return [], info
 
 
+_IMAGE_TYPES = {"image/jpeg": "jpg", "image/jpg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif",
+                "image/heic": "heic", "image/heif": "heif", "image/avif": "avif", "image/bmp": "bmp",
+                "image/tiff": "tif", "image/jxl": "jxl"}
+IMAGE_EXTS = frozenset(_IMAGE_TYPES.values()) | {"jpeg", "tiff"}
+
+
+def image_ext(url: str, content_type: str | None = None) -> str:
+    """Extension of a downloaded image: from its Content-Type, else the link (``?format=png``, ``.webp``...)."""
+    from urllib.parse import parse_qs, urlparse
+
+    ct = (content_type or "").split(";")[0].strip().lower()
+    if ct in _IMAGE_TYPES:
+        return _IMAGE_TYPES[ct]
+    u = urlparse(url)
+    fmt = (parse_qs(u.query).get("format") or [""])[0].lower()
+    if fmt in IMAGE_EXTS:
+        return fmt
+    ext = Path(u.path).suffix.lstrip(".").lower()
+    return ext if ext in IMAGE_EXTS else "jpg"
+
+
+def _safe_name(text: str) -> str:
+    return re.sub(r"[\\/:*?\"<>|\x00-\x1f]+", "_", text).strip(" .")[:150] or "image"
+
+
+def _download_images(job: Job, opts: DownloadOptions, images: list[dict[str, Any]], scale: tuple[float, float]) -> list[Path]:
+    """Download images as they are (original format and resolution), through yt-dlp's networking (cookies/proxy)."""
+    from yt_dlp.networking import Request
+
+    lo, hi = scale
+    o = ydl_options(opts, None)
+    o.pop("postprocessors", None)
+    paths: list[Path] = []
+    reserved: list[str] = []
+    numbered = len(images) > 1 or len(opts.media_items) > 1
+    try:
+        with yt_dlp.YoutubeDL(o) as ydl:
+            for k, it in enumerate(images):
+                job.check_cancel()
+                job.update(message=tr("Baixando imagem {i} de {n}", i=k + 1, n=len(images)), eta="")
+                base = _safe_name(opts.filename or it.get("title") or "image")
+                if numbered:
+                    base = f"{base} ({it.get('index', k + 1)})"
+                headers = {**opts.headers, **(it.get("headers") or {})}
+                try:
+                    resp = ydl.urlopen(Request(it["url"], headers=headers))
+                except Exception as exc:  # noqa: BLE001 - network error, HTTP 403...
+                    raise DownloadFailure(tr("Falha ao baixar a imagem: {e}", e=exc)) from exc
+                with resp:
+                    ext = image_ext(it["url"], resp.headers.get("Content-Type"))
+                    with _names_lock:
+                        suffix = unique_suffix(opts.out_dir / base, ext)
+                        path = opts.out_dir / f"{base}{suffix}.{ext}"
+                        _reserved_names.add(str(path).lower())
+                        reserved.append(str(path).lower())
+                    total = int(resp.headers.get("Content-Length") or 0)
+                    tmp = path.with_name(path.name + ".part")
+                    done, t0 = 0, time.monotonic()
+                    try:
+                        with open(tmp, "wb") as fh:
+                            while chunk := resp.read(256 * 1024):
+                                if job.paused:
+                                    job.wait_if_paused()
+                                job.check_cancel()
+                                fh.write(chunk)
+                                done += len(chunk)
+                                frac = (k + (min(done / total, 1.0) if total else 0.5)) / len(images)
+                                rate = done / max(time.monotonic() - t0, 1e-3)
+                                job.update(progress=lo + (hi - lo) * frac, speed=f"{human_bytes(rate)}/s")
+                        os.replace(tmp, path)
+                    except BaseException:
+                        tmp.unlink(missing_ok=True)
+                        raise
+                paths.append(path)
+    finally:
+        release_names(reserved)
+    return paths
+
+
+def _download_post(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale: tuple[float, float]) -> list[Path]:
+    """Download the chosen media of a post: videos through yt-dlp, images directly (original format)."""
+    images = [m for m in opts.media_items if m["kind"] == "image" and m.get("url")]
+    videos = [m for m in opts.media_items if m["kind"] == "video" and m.get("entry")]
+    if not images and not videos:
+        raise DownloadFailure(tr("Nenhuma mídia selecionada."))
+    lo, hi = scale
+    paths: list[Path] = []
+    if videos:
+        mid = lo + (hi - lo) * len(videos) / (len(videos) + len(images))
+        vopts = replace(opts, media_items=[], playlist=True, is_playlist=False,
+                        playlist_items=",".join(str(v["entry"]) for v in videos))
+        paths += _download_ytdlp(job, vopts, ffmpeg, (lo, mid))
+        lo = mid
+    if images:
+        opts.out_dir.mkdir(parents=True, exist_ok=True)
+        paths += _download_images(job, opts, images, (lo, hi))
+    return paths
+
+
 def download(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale: tuple[float, float] = (0.0, 1.0)) -> list[Path]:
-    """Download inside a job. Returns the produced file paths."""
+    """Download inside a job. Returns the produced file paths.
+
+    A post whose media were chosen on the Download page (``opts.media_items``) downloads just those; a link
+    downloaded without analysis that turns out to hold only images (no video) downloads its images.
+    """
     if yt_dlp is None:
         raise DownloadFailure(tr("yt-dlp não está instalado."))
+    if opts.media_items:
+        return _download_post(job, opts, ffmpeg, scale)
+    try:
+        return _download_ytdlp(job, opts, ffmpeg, scale)
+    except DownloadFailure as exc:
+        if job.cancel_event.is_set() or not _NO_VIDEO.search(str(exc)):
+            raise
+        job.update(message=tr("Procurando imagens…"))
+        try:
+            items, _title = list_post_media(opts, ffmpeg)
+        except Exception:  # noqa: BLE001 - report the original error
+            raise exc from None
+        images = [m for m in items if m["kind"] == "image"]
+        if not images:
+            raise
+        return _download_post(job, replace(opts, media_items=images), ffmpeg, scale)
+
+
+def _download_ytdlp(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale: tuple[float, float]) -> list[Path]:
+    """The yt-dlp download (videos / audio) inside a job."""
     opts.out_dir.mkdir(parents=True, exist_ok=True)
     lo, hi = scale
     o = ydl_options(opts, ffmpeg)
