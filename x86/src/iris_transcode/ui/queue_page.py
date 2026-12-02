@@ -54,7 +54,7 @@ def play_file(path: Path) -> None:
 
 class QueuePage(QWidget):
     """Queue page: progress table, right-click menu (Play, Show, Pause/Resume, Restart, Cancel, Clear)."""
-    COLS = ["Tipo", "Título", "Estado", "Progresso", "Velocidade", "Restante"]
+    COLS = ["Tipo", "Título", "Estado", "Progresso", "Velocidade", "Codificador"]
 
     def __init__(self, ctx: AppContext) -> None:
         super().__init__()
@@ -97,7 +97,7 @@ class QueuePage(QWidget):
         self.table.verticalHeader().setDefaultSectionSize(44)
         hh = self.table.horizontalHeader()
         hh.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        for c, w in ((0, 100), (2, 130), (3, 190), (4, 100), (5, 80)):
+        for c, w in ((0, 100), (2, 130), (3, 190), (4, 100), (5, 220)):
             self.table.setColumnWidth(c, w)
         self.table.itemDoubleClicked.connect(self._double_clicked)
         root.addWidget(self.table, 1)
@@ -152,7 +152,10 @@ class QueuePage(QWidget):
         pb.setValue(int(job.progress * 1000))
         pb.setFormat(f"{job.progress * 100:.0f}%")
         self.table.item(row, 4).setText(job.speed)
-        self.table.item(row, 5).setText(job.eta)
+        enc = self.table.item(row, 5)
+        if enc.text() != job.encoder:
+            enc.setText(job.encoder)
+            enc.setToolTip(job.encoder)
         if job.finished and job.id in self._restart_after:
             self._restart_after.discard(job.id)
             self._resubmit(job)

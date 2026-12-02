@@ -688,3 +688,35 @@ def scan_choices(codec: VideoCodec | None, opt: Option | None = None) -> tuple[s
     if opt is not None and opt.scans:
         return opt.scans
     return ("progressive", "tff", "bff")
+
+
+def settings_summary(s) -> str:  # noqa: ANN001 - ConvertSettings (settings.py imports nothing from here)
+    """What a conversion produces, e.g. ``ProRes 422 HQ + PCM 24-bit · MOV`` (queue's "Encoder" column)."""
+    from ..i18n import tr
+
+    if s.output_kind in ("sequence", "image"):
+        fmt = IMAGE_FORMATS.get(s.image_format)
+        name = fmt.label.split(" (")[0] if fmt else s.image_format.upper()
+        depth = f" {s.image_depth}-bit" if s.image_depth > 8 else ""
+        return f"{tr('Sequência') if s.output_kind == 'sequence' else tr('Imagem')} {name}{depth}"
+    parts: list[str] = []
+    vc = VIDEO_CODECS.get(s.video_codec)
+    if s.video_codec == "copy":
+        parts.append(tr("vídeo original"))
+    elif vc is not None:
+        name = vc.label.split(" / ")[0].split(" (")[0]
+        opt = find_option(vc.profiles, s.video_profile or vc.default_profile)
+        if opt is not None and opt.label:
+            name = opt.label if opt.label.split()[0].lower() in vc.label.lower() else f"{name} {opt.label}"
+        if len(vc.depths) > 1 and s.bit_depth > 8:
+            name += f" {s.bit_depth}-bit"
+        parts.append(name)
+    ac = AUDIO_CODECS.get(s.audio_codec)
+    if s.audio_codec == "copy":
+        parts.append(tr("áudio original"))
+    elif ac is not None:
+        audio = ac.label.split(" (")[0]
+        if not ac.lossless and s.audio_bitrate_kbps:
+            audio += f" {s.audio_bitrate_kbps} kbps"
+        parts.append(audio)
+    return " + ".join(parts) + f" · {s.container.upper()}"
