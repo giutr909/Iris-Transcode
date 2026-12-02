@@ -124,7 +124,7 @@ Meu vídeo(5).mp4     ← 5º download
 Playlists são salvas numa pasta nova com o nome da playlist (`Playlist/01 - Título.mp4`); dá para desligar em
 **Configurações → Download → Criar uma pasta com o nome da playlist**.
 
-### Posts com imagens e carrosséis (Instagram, X/Twitter…)
+### Posts com imagens e carrosséis (redes sociais)
 
 - **Só imagens:** ao clicar em **Baixar**, uma caixa avisa que o link contém apenas imagens; **OK** baixa as
   imagens no formato e na resolução originais (JPG, PNG, WebP…), **Cancelar** desiste.
@@ -194,7 +194,7 @@ Formato do arquivo (pode ser editado à mão; opções ausentes ficam no padrão
 
 Cada linha mostra tipo, título, estado, progresso, **velocidade** (MB/s no download; quadros por segundo — fps —
 na conversão de vídeo; MB/s na de áudio) e **codificador** (para que formato/codec a tarefa está gerando, ex.:
-`Apple ProRes 422 HQ + PCM 24-bit · MOV` ou `MP3 · CBR 320 kbps`). **Dois cliques** num item concluído
+`H.264 + AAC-LC 192 kbps · MP4` ou `MP3 · CBR 320 kbps`). **Dois cliques** num item concluído
 reproduz o arquivo; num item com erro mostram o erro completo.
 
 ### Botão direito do mouse

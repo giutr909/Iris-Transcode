@@ -67,7 +67,7 @@ downloading, output folder, and **Find in browser** for protected/dynamic player
 Playlists are saved in a new folder named after the playlist (Settings → *Create a folder named after the
 playlist*).
 
-**Posts with images / carousels (Instagram, X/Twitter…)** — an images-only link asks for confirmation and
+**Posts with images / carousels (social media)** — an images-only link asks for confirmation and
 downloads the images in their original format; after *Analyze*, a carousel lists its media (*Post media*) so
 you can download all of them or only the ones you tick.
 
@@ -92,7 +92,7 @@ Your presets appear with a ★. Format:
 ## 5. Queue
 
 Columns: type, title, status, progress, **speed** (MB/s for downloads, fps for video conversions, MB/s for
-audio) and **encoder** (what the task produces, e.g. `Apple ProRes 422 HQ + PCM 24-bit · MOV`).
+audio) and **encoder** (what the task produces, e.g. `H.264 + AAC-LC 192 kbps · MP4`).
 Double-click a finished item to play it, or a failed one to read the full error. **Right-click menu:**
 
 | Action | What it does |

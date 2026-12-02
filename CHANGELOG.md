@@ -1,15 +1,15 @@
 # Changelog
 
 ## 0.2.2
-- Download: links with **images only** (Instagram, X/Twitter…) no longer fail with “no video”: a box says the link
+- Download: social-media links with **images only** no longer fail with “no video”: a box says the link
   has only images and **OK** downloads them in their original format and resolution (Cancel gives up). Downloading
   without analysis falls back to the images automatically.
 - Download: **carousels / posts with several media** (videos and images) list their media with thumbnails after
-  *Analyze* — download all of them or only the ones ticked. X/Twitter photos (and card media) are included.
+  *Analyze* — download all of them or only the ones ticked. Photos inside posts and embedded cards are included.
 - Settings → Download: **Create a folder named after the playlist** (on by default) — also applies to playlist links
   downloaded without analysis.
-- Queue: the *Remaining* column became **Encoder** (what each task produces, e.g. `Apple ProRes 422 HQ + PCM 24-bit
-  · MOV`, `MP3 · CBR 320 kbps`); *Speed* shows **fps** for video conversions and **MB/s** for downloads and audio
+- Queue: the *Remaining* column became **Encoder** (what each task produces, e.g. `H.264 + AAC-LC 192 kbps · MP4`,
+  `MP3 · CBR 320 kbps`); *Speed* shows **fps** for video conversions and **MB/s** for downloads and audio
   instead of FFmpeg's `0.0x`.
 
 ## 0.2.1
