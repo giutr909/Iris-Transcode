@@ -35,6 +35,7 @@ class Job:
     title: str
     run: Callable[[Job], Path | None]
     source: str = ""  # link (downloads) or input file (conversions)
+    encoder: str = ""  # what the job produces, e.g. "ProRes 422 HQ + PCM 24-bit · MOV" (queue column)
     id: int = field(default_factory=lambda: next(_ids))
     status: str = QUEUED
     paused: bool = False
@@ -122,7 +123,7 @@ class Job:
 
     def fresh_copy(self) -> Job:
         """A new, queued job doing the same work (used by "Restart")."""
-        return Job(self.kind, self.title, self.run, source=self.source)
+        return Job(self.kind, self.title, self.run, source=self.source, encoder=self.encoder)
 
 
 class JobQueue:

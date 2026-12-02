@@ -25,6 +25,7 @@ class AppConfig:
     proxy: str = ""
     rate_limit: str = ""  # e.g. "2M"
     concurrent_fragments: int = 4
+    playlist_folder: bool = True  # playlists are saved in a new folder named after the playlist
     sniffer_browser: str = "msedge"  # msedge | chrome
     last_convert: dict = field(default_factory=dict)
     download_prefs: dict = field(default_factory=dict)  # last audio/video choices on the Download page
