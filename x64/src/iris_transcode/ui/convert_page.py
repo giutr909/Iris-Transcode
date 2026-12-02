@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 from ..core.converter import convert_file
 from ..core.ffmpeg import probe
 from ..core.jobs import Job
+from ..core.presets import settings_summary
 from ..core.settings import ConvertSettings
 from ..i18n import tr
 from .common import FolderPicker, card, label
@@ -43,7 +44,7 @@ def make_convert_job(ctx: AppContext, src: Path, out_dir: Path, settings: Conver
             raise RuntimeError(tr("FFmpeg não encontrado. Configure em Configurações."))
         return convert_file(job, src, out_dir, settings, ctx.ffmpeg, ctx.caps)
 
-    return Job("convert", src.name, run, source=str(src))
+    return Job("convert", src.name, run, source=str(src), encoder=settings_summary(settings))
 
 
 class FileList(QListWidget):
