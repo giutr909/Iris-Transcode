@@ -7,7 +7,6 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QApplication,
     QCheckBox,
     QComboBox,
     QFormLayout,
@@ -28,7 +27,6 @@ from ..core.paths import default_output_dir
 from ..i18n import LANGUAGES, language, tr
 from .common import FolderPicker, card, fill_combo, label
 from .context import AppContext
-from .theme import stylesheet
 
 CLOSE_ACTIONS = (("ask", "Perguntar"), ("tray", "Minimizar para a bandeja (continuar em segundo plano)"),
                  ("quit", "Sair do aplicativo"))
@@ -67,7 +65,16 @@ class SettingsPage(QWidget):
         self.language = QComboBox()
         fill_combo(self.language, LANGUAGES, cfg.language or language())
         self.theme = QComboBox()
-        fill_combo(self.theme, [("dark", "Escuro"), ("light", "Claro")], cfg.theme)
+        fill_combo(self.theme, [("light", "Claro"), ("dark", "Escuro")], cfg.theme)
+        theme_reset = QPushButton(tr("Restaurar padrão"))
+        theme_reset.setToolTip(tr("Voltar à aparência padrão (modo claro)"))
+        theme_reset.clicked.connect(lambda: ctx.set_theme("light"))
+        theme_row = QWidget()
+        trl = QHBoxLayout(theme_row)
+        trl.setContentsMargins(0, 0, 0, 0)
+        trl.addWidget(self.theme, 1)
+        trl.addWidget(theme_reset)
+        ctx.themeChanged.connect(self._sync_theme)
         self.max_jobs = QSpinBox()
         self.max_jobs.setRange(0, 64)
         self.max_jobs.setSpecialValueText(tr("Sem limite"))
@@ -77,7 +84,7 @@ class SettingsPage(QWidget):
         fill_combo(self.close_action, CLOSE_ACTIONS, cfg.close_action if cfg.close_action in ("ask", "tray", "quit") else "ask")
         f2.addRow(tr("Pasta de saída padrão"), self.out)
         f2.addRow(tr("Idioma"), self.language)
-        f2.addRow(tr("Tema"), self.theme)
+        f2.addRow(tr("Tema"), theme_row)
         f2.addRow(tr("Tarefas simultâneas"), self.max_jobs)
         f2.addRow(tr("Ao fechar a janela"), self.close_action)
         l2.addLayout(f2)
@@ -155,6 +162,12 @@ class SettingsPage(QWidget):
         orow.addWidget(save)
         outer.addLayout(orow)
 
+    def _sync_theme(self, theme: str) -> None:
+        """Keep the combo in step with the sidebar switch / “Restaurar padrão”."""
+        i = self.theme.findData(theme)
+        if i >= 0:
+            self.theme.setCurrentIndex(i)
+
     def _open_log(self) -> None:
         path = Path(self.log_dir.path() or self.ctx.config.error_log_folder) / LOG_NAME
         if path.is_file():
@@ -165,7 +178,6 @@ class SettingsPage(QWidget):
     def _save(self) -> None:
         cfg = self.ctx.config
         cfg.output_dir = self.out.path() or cfg.output_dir
-        cfg.theme = self.theme.currentData()
         cfg.max_jobs = self.max_jobs.value()
         cfg.error_log_enabled = self.log_enabled.isChecked()
         cfg.error_log_dir = self.log_dir.path()
@@ -181,6 +193,7 @@ class SettingsPage(QWidget):
         lang_changed = new_lang != language()
         cfg.language = new_lang
         self.ctx.save()
-        QApplication.instance().setStyleSheet(stylesheet(cfg.theme))
+        if self.theme.currentData() != cfg.theme:
+            self.ctx.set_theme(self.theme.currentData())
         if lang_changed:
             self.ctx.languageChanged.emit(new_lang)

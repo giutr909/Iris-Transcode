@@ -6,14 +6,15 @@ import sys
 from pathlib import Path
 
 from PyQt5.QtCore import QCoreApplication, Qt
-from PyQt5.QtGui import QFont, QGuiApplication, QIcon
+from PyQt5.QtGui import QGuiApplication, QIcon
 from PyQt5.QtWidgets import QApplication
 
 from . import __version__
 from .i18n import set_language, tr
+from .ui.chrome import install_app_polish
 from .ui.context import AppContext
 from .ui.main_window import MainWindow
-from .ui.theme import stylesheet
+from .ui.theme import load_fonts, stylesheet
 
 
 def self_test() -> int:
@@ -127,8 +128,8 @@ def main(argv: list[str] | None = None) -> int:
     if icon.is_file():
         app.setWindowIcon(QIcon(str(icon)))
     app.setStyle("Fusion")
-    if sys.platform == "win32":
-        app.setFont(QFont("Segoe UI", 10))
+    load_fonts()  # Plus Jakarta Sans for all text, Unbounded for the app name (bundled, SIL OFL)
+    install_app_polish(app)  # rounded fading menus, fading dialogs, smooth progress bars
     app.setQuitOnLastWindowClosed(False)  # closing may just hide to the tray; quitting is explicit
     ctx = AppContext()
     set_language(ctx.config.language)

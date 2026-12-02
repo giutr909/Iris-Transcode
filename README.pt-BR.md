@@ -6,6 +6,20 @@
 
 🇬🇧 [Read in English](README.md)
 
+> **Novo visual a partir da versão 0.3.0.** A interface foi redesenhada nas duas edições: temas claro e escuro com
+> fundo em degradê suave e painéis translúcidos, fontes novas, janela sem moldura, animações suaves e telas que
+> nunca escondem nem cortam nada, até o tamanho mínimo da janela. **O tema claro é o padrão na primeira abertura**.
+> Dá para trocar pela barra lateral, e Configurações → Tema → *Restaurar padrão* volta a ele. Veja o
+> [CHANGELOG](CHANGELOG.md).
+
+## Capturas de tela
+
+| Modo claro (padrão) | Modo escuro |
+|---|---|
+| ![Tela Baixar, modo claro](docs/screenshots/download-light.png) | ![Tela Baixar, modo escuro](docs/screenshots/download-dark.png) |
+| ![Tela Converter, modo claro](docs/screenshots/convert-light.png) | ![Tela Converter, modo escuro](docs/screenshots/convert-dark.png) |
+| ![Tela Fila, modo claro](docs/screenshots/queue-light.png) | ![Tela Fila, modo escuro](docs/screenshots/queue-dark.png) |
+
 ## Recursos
 
 **Baixar**
@@ -34,7 +48,7 @@ O que o seu FFmpeg não consegue codificar aparece desabilitado. A matriz comple
 | Pasta | Edição | Situação |
 |---|---|---|
 | [`x64/`](x64) | Windows 10/11 64 bits (PySide6 / Qt 6) | ✅ Versão atual |
-| [`x86/`](x86) | Windows 8.1+ 32 e 64 bits (PyQt5 / Qt 5.15) | 🚧 Em desenvolvimento |
+| [`x86/`](x86) | Windows 8.1+ 32 e 64 bits (PyQt5 / Qt 5.15) | ✅ Versão atual |
 
 As duas edições são cópias independentes: o trabalho em `x86/` nunca altera o app x64 já lançado.
 
@@ -91,8 +105,8 @@ Baixe em [Releases](https://github.com/giutr909/Iris-Transcode/releases) — nã
 | Sistema | Situação | Arquivo |
 |---|---|---|
 | Windows 10/11 (x64) | ✅ Disponível e testado | `IrisTranscode-<versão>-windows-x64-setup.exe` (instalador, sem admin) ou `…-windows-x64.zip` (portátil: extraia e rode `IrisTranscode.exe`) |
-| Windows 8.1/10 (32 bits, x86) | 🧪 Novo — compilado e testado só no Windows 11; [tem limitações](#compatibilidade) | `IrisTranscode-<versão>-windows-legacy-x86-setup.exe` (instala como *Iris Transcode Legacy*, ao lado da edição x64) ou `…-windows-legacy-x86.zip` |
-| Linux (x64) | 🚧 Ainda não lançado | — |
+| Windows 8.1/10 (32 bits, x86) | ✅ Disponível — versão atual; [tem limitações](#compatibilidade) | `IrisTranscode-<versão>-windows-legacy-x86-setup.exe` (instala como *Iris Transcode Legacy*, ao lado da edição x64) ou `…-windows-legacy-x86.zip` |
+| Linux (x64) | 🚧 O trabalho na versão para Linux está começando agora | — |
 | macOS (ARM) | 🚧 Ainda não lançado | — |
 
 > No Windows, o SmartScreen pode avisar "editor desconhecido" porque o executável não é assinado digitalmente: clique em **Mais informações → Executar assim mesmo**.
