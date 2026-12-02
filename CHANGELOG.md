@@ -1,6 +1,18 @@
 # Changelog
 
-## 0.2.1 — unreleased
+## 0.2.2
+- Download: social-media links with **images only** no longer fail with “no video”: a box says the link
+  has only images and **OK** downloads them in their original format and resolution (Cancel gives up). Downloading
+  without analysis falls back to the images automatically.
+- Download: **carousels / posts with several media** (videos and images) list their media with thumbnails after
+  *Analyze* — download all of them or only the ones ticked. Photos inside posts and embedded cards are included.
+- Settings → Download: **Create a folder named after the playlist** (on by default) — also applies to playlist links
+  downloaded without analysis.
+- Queue: the *Remaining* column became **Encoder** (what each task produces, e.g. `H.264 + AAC-LC 192 kbps · MP4`,
+  `MP3 · CBR 320 kbps`); *Speed* shows **fps** for video conversions and **MB/s** for downloads and audio
+  instead of FFmpeg's `0.0x`.
+
+## 0.2.1
 - New **32-bit / legacy edition** for Windows 8.1 and 10 (x86 and x64), in `x86/` (PyQt5 / Qt 5.15, Python 3.11,
   32-bit FFmpeg); installs as *Iris Transcode Legacy* next to the main edition. The main edition moved to `x64/`.
 - Converter: new **Scan type** option — Automatic (keep the source's), Progressive, Interlaced TFF / BFF. Interlaced

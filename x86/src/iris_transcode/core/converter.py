@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 from collections import deque
 from collections.abc import Callable
 from pathlib import Path
@@ -17,7 +18,20 @@ from .ffmpeg import Capabilities, MediaInfo, popen_hidden, probe, resume_process
 from .jobs import Cancelled, Job
 from .settings import ConvertSettings
 
-_KV = re.compile(r"^(out_time_us|out_time_ms|speed|fps|progress)=(.*)$")
+_KV = re.compile(r"^(out_time_us|out_time_ms|speed|frame|fps|total_size|progress)=(.*)$")
+
+
+def speed_text(fps: float, written: int, elapsed: float, frames: int = 0) -> str:
+    """Readable processing speed for the queue: frames per second for video, else KB/MB per second written (audio)."""
+    if frames > 0:  # video output
+        if fps < 0.5:
+            return ""
+        return f"{fps:.1f} fps" if fps < 10 else f"{fps:.0f} fps"
+    if written >= 64 * 1024 and elapsed >= 1.0:
+        from .downloader import human_bytes
+
+        return f"{human_bytes(written / elapsed)}/s"
+    return ""
 
 
 class ConvertError(RuntimeError):
@@ -62,7 +76,7 @@ def run_commands(
                     suspended = want
 
         threading.Thread(target=_watch, daemon=True).start()
-        speed = ""
+        fps, frames, written, t0 = 0.0, 0, 0, time.monotonic()
         assert proc.stdout is not None
         for line in proc.stdout:
             line = line.strip()
@@ -72,12 +86,20 @@ def run_commands(
                     tail.append(line)
                 continue
             key, val = m.groups()
-            if key == "speed":
-                speed = val.strip()
-            elif key in ("out_time_us", "out_time_ms") and duration > 0 and val.strip().lstrip("-").isdigit():
+            val = val.strip()
+            if key == "fps":
+                try:
+                    fps = float(val)
+                except ValueError:
+                    fps = 0.0
+            elif key == "frame" and val.isdigit():
+                frames = int(val)
+            elif key == "total_size" and val.isdigit():
+                written = int(val)
+            elif key in ("out_time_us", "out_time_ms") and duration > 0 and val.lstrip("-").isdigit():
                 done = max(0, int(val)) / 1_000_000
                 frac = min(done / duration, 1.0)
-                on_progress((idx + frac) / total, speed)
+                on_progress((idx + frac) / total, speed_text(fps, written, time.monotonic() - t0, frames))
         code = proc.wait()
         if cancel.is_set():
             _cleanup(result)
