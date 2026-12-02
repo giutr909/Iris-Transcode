@@ -13,7 +13,7 @@ changed by this work.
 | Python | ≥ 3.10, 64-bit | **3.11** (last Python officially supporting Windows 8.1; current yt-dlp needs ≥ 3.11) |
 | yt-dlp | Latest | Latest (same) |
 | FFmpeg | [BtbN](https://github.com/BtbN/FFmpeg-Builds) win64 GPL | [defisym/FFmpeg-Builds-Win32](https://github.com/defisym/FFmpeg-Builds-Win32) 9.0 win32 GPL (same build scripts, SHA-256 verified) |
-| Deno (YouTube JS runtime) | Bundled | Not bundled in 32-bit builds (no official build); yt-dlp falls back to Node.js if installed |
+| Deno (JS runtime for some video sites) | Bundled | Not bundled in 32-bit builds (no official build); yt-dlp falls back to Node.js if installed |
 | Browser sniffer (Playwright) | Available | Hidden in 32-bit builds (no 32-bit `greenlet` wheel); optional extra `.[sniffer]` on 64-bit |
 | Licence of the packaged app | MIT code + LGPL Qt | MIT code, but the **binary is GPL v3** (PyQt5 is GPL) |
 | Output files | `…-windows-x64-setup.exe` / `.zip` | `…-windows-legacy-x86-setup.exe` / `.zip` (or `legacy-x64` when built with 64-bit Python) |
@@ -27,7 +27,7 @@ missing.
 ## Requirements on the target PC
 
 Windows 8.1 or 10 (32 or 64-bit) with the **Universal C Runtime** (KB2999226 — installed by Windows Update; already
-part of Windows 10). Microsoft Edge/Chrome is not needed (no browser sniffer in 32-bit builds).
+part of Windows 10). No browser is needed (no browser sniffer in 32-bit builds).
 
 ## Building
 

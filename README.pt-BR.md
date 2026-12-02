@@ -9,9 +9,9 @@
 ## Recursos
 
 **Baixar**
-- YouTube, X/Twitter, Instagram, TikTok, Facebook e [mais de 1000 sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md), links diretos, embeds e playlists.
+- Plataformas de vídeo, redes sociais e [mais de 1000 sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md), links diretos, embeds e playlists.
 - **HLS (.m3u8), DASH (.mpd)** e protocolos semelhantes, com download paralelo de fragmentos.
-- **Busca no navegador** para players que montam a URL do vídeo dinamicamente via JavaScript: o Iris Transcode abre a página no seu Edge/Chrome (via Playwright), você dá play e todos os fluxos HLS/DASH/MP4 detectados são listados para download (cookies e cabeçalhos são repassados).
+- **Busca no navegador** para players que montam a URL do vídeo dinamicamente via JavaScript: o Iris Transcode abre a página no navegador baseado em Chromium instalado (via Playwright), você dá play e todos os fluxos HLS/DASH/MP4 detectados são listados para download (cookies e cabeçalhos são repassados).
 - Escolha de qualidade (144p → 8K), apenas áudio (MP3, WAV, AIFF, OGG Vorbis, M4A, Opus, FLAC — todos os bitrates/qualidades, taxa de amostragem e canais), legendas, miniatura, metadados, cookies do navegador, proxy e limite de velocidade.
 - **Converter após baixar** com as configurações da aba Converter.
 
@@ -52,7 +52,7 @@ As duas edições são cópias independentes: o trabalho em `x86/` nunca altera 
 | **Ferramentas extras** | — | — | `pip install -e . "pyinstaller>=6" pillow`; [Inno Setup 6](https://jrsoftware.org/isinfo.php) só para gerar o `setup.exe` (sem ele sai apenas o zip) |
 | **Internet** | Para baixar vídeos (converter arquivos locais funciona offline) | Idem | Também durante a compilação (pip e downloads do FFmpeg e do Deno) |
 
-Opcional, em todos os casos: **Microsoft Edge ou Google Chrome** instalado, para usar a *busca no navegador*; um navegador com sessão iniciada se quiser repassar os cookies dele aos downloads.
+Opcional, em todos os casos: um **navegador baseado em Chromium** instalado (os compatíveis aparecem em Configurações), para usar a *busca no navegador*; um navegador com sessão iniciada se quiser repassar os cookies dele aos downloads.
 
 **Edição 32 bits / legacy (`…-windows-legacy-x86`):**
 
@@ -77,7 +77,7 @@ estas limitações em relação a ela:
 | Interface | Qt 6 (PySide6) | Qt 5.15 (PyQt5) — mesmas telas e opções |
 | Encoders SVT-AV1 e VVC/H.266 | ✅ | ❌ Não existem em 32 bits; o app os desabilita. O AV1 continua disponível pelo libaom, mas bem mais lento (104 s contra 1,6 s no mesmo vídeo de teste) |
 | Busca no navegador | ✅ | ❌ Escondida — o Playwright não tem versão 32 bits |
-| Deno (runtime JavaScript exigido pelo YouTube) | ✅ Embutido | ❌ Não existe para Windows 32 bits. O yt-dlp usa o Node.js se estiver instalado; sem ele, alguns vídeos do YouTube podem falhar ou aparecer com menos formatos |
+| Deno (runtime JavaScript exigido por alguns sites de vídeo) | ✅ Embutido | ❌ Não existe para Windows 32 bits. O yt-dlp usa o Node.js se estiver instalado; sem ele, alguns vídeos podem falhar ou aparecer com menos formatos |
 | Licença do app empacotado | Código MIT + Qt LGPL | Código MIT, mas o executável é distribuído sob **GPL v3** (o PyQt5 é GPL) |
 | Requisito extra | — | No Windows 8.1, é preciso o Universal C Runtime (KB2999226) |
 | Testado em | Windows 10/11 64 bits | Só Windows 11 64 bits — **ainda não testado num Windows 8.1 ou Windows 10 32 bits de verdade** |
@@ -93,7 +93,7 @@ Baixe em [Releases](https://github.com/giutr909/Iris-Transcode/releases) — nã
 | Windows 10/11 (x64) | ✅ Disponível e testado | `IrisTranscode-<versão>-windows-x64-setup.exe` (instalador, sem admin) ou `…-windows-x64.zip` (portátil: extraia e rode `IrisTranscode.exe`) |
 | Windows 8.1/10 (32 bits, x86) | 🧪 Novo — compilado e testado só no Windows 11; [tem limitações](#compatibilidade) | `IrisTranscode-<versão>-windows-legacy-x86-setup.exe` (instala como *Iris Transcode Legacy*, ao lado da edição x64) ou `…-windows-legacy-x86.zip` |
 | Linux (x64) | 🚧 Ainda não lançado | — |
-| macOS (Apple Silicon) | 🚧 Ainda não lançado | — |
+| macOS (ARM) | 🚧 Ainda não lançado | — |
 
 > No Windows, o SmartScreen pode avisar "editor desconhecido" porque o executável não é assinado digitalmente: clique em **Mais informações → Executar assim mesmo**.
 

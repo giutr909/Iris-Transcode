@@ -9,9 +9,9 @@
 ## Features
 
 **Download**
-- YouTube, X/Twitter, Instagram, TikTok, Facebook and [1000+ other sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md), plus direct file links, embeds, playlists.
+- Video platforms, social networks and [1000+ other sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md), plus direct file links, embeds, playlists.
 - **HLS (.m3u8), DASH (.mpd)** and similar protocols, with parallel fragment download.
-- **Browser sniffer** for players that build their stream URL dynamically with JavaScript: Iris Transcode opens the page in your real Edge/Chrome (via Playwright), you press play, and every HLS/DASH/MP4 request is listed so you can download it (cookies and headers are forwarded).
+- **Browser sniffer** for players that build their stream URL dynamically with JavaScript: Iris Transcode opens the page in your installed Chromium-based browser (via Playwright), you press play, and every HLS/DASH/MP4 request is listed so you can download it (cookies and headers are forwarded).
 - Quality picker (144p → 8K), audio-only (MP3, WAV, AIFF, OGG Vorbis, M4A, Opus, FLAC — every bitrate/quality, sample rate and channels), subtitles, thumbnail, metadata, cookies from your browser, proxy, rate limit.
 - Optional **convert after download** using the Converter settings.
 
@@ -52,7 +52,7 @@ The two editions are independent copies, so work on `x86/` never changes the rel
 | **Extra tools** | — | — | `pip install -e . "pyinstaller>=6" pillow`; [Inno Setup 6](https://jrsoftware.org/isinfo.php) only to generate the `setup.exe` (without it you get just the zip) |
 | **Internet** | For downloading videos (converting local files works offline) | Same | Also needed during the build (pip, FFmpeg and Deno downloads) |
 
-Optional, in every case: **Microsoft Edge or Google Chrome** installed, to use the *browser sniffer*; a browser with a logged-in session if you want to pass its cookies to downloads.
+Optional, in every case: a **Chromium-based browser** installed (the supported ones are listed in Settings), to use the *browser sniffer*; a browser with a logged-in session if you want to pass its cookies to downloads.
 
 **32-bit / legacy edition (`…-windows-legacy-x86`):**
 
@@ -77,7 +77,7 @@ has these limitations compared with it:
 | Interface | Qt 6 (PySide6) | Qt 5.15 (PyQt5) — same screens and options |
 | SVT-AV1 and VVC/H.266 encoders | ✅ | ❌ No 32-bit builds; the app greys them out. AV1 is still available through libaom, but much slower (104 s vs 1.6 s for the same test video) |
 | Browser sniffer (*Search in browser*) | ✅ | ❌ Hidden — Playwright has no 32-bit version |
-| Deno (JavaScript runtime YouTube needs) | ✅ Bundled | ❌ Not available for 32-bit Windows. yt-dlp uses Node.js if it is installed; without it some YouTube videos may fail or show fewer formats |
+| Deno (JavaScript runtime some video sites need) | ✅ Bundled | ❌ Not available for 32-bit Windows. yt-dlp uses Node.js if it is installed; without it some videos may fail or show fewer formats |
 | License of the packaged app | MIT code + LGPL Qt | MIT code, but the executable is distributed under **GPL v3** (PyQt5 is GPL) |
 | Extra requirement | — | Windows 8.1 needs the Universal C Runtime (KB2999226) |
 | Tested on | Windows 10/11 64-bit | Windows 11 64-bit only — **not yet tested on a real Windows 8.1 or Windows 10 32-bit PC** |
@@ -93,7 +93,7 @@ Grab a build from [Releases](https://github.com/giutr909/Iris-Transcode/releases
 | Windows 10/11 (x64) | ✅ Available, tested | `IrisTranscode-<ver>-windows-x64-setup.exe` (installer, no admin) or `…-windows-x64.zip` (portable: extract and run `IrisTranscode.exe`) |
 | Windows 8.1/10 (32-bit, x86) | 🧪 New — built and tested on Windows 11 only; [has limitations](#compatibility) | `IrisTranscode-<ver>-windows-legacy-x86-setup.exe` (installs as *Iris Transcode Legacy*, next to the x64 edition) or `…-windows-legacy-x86.zip` |
 | Linux (x64) | 🚧 Not released yet | — |
-| macOS (Apple Silicon) | 🚧 Not released yet | — |
+| macOS (ARM) | 🚧 Not released yet | — |
 
 > Windows SmartScreen may warn about an "unknown publisher" because the executable isn't code-signed: click **More info → Run anyway**.
 
