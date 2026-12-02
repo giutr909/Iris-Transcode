@@ -48,4 +48,5 @@ python scripts/build.py              # -> release/IrisTranscode-<ver>-windows-le
 - [x] Port UI from PySide6 to PyQt5 (Qt 5.15)
 - [x] Build script: 32-bit Python, 32-bit FFmpeg, no Deno/Playwright
 - [x] Installer (Inno Setup) for x86, `MinVersion=6.3` (Windows 8.1)
+- [x] Released (since 0.2.1; current version 0.3.0, with the new look)
 - [ ] Test on a real Windows 8.1 and Windows 10 32-bit machine

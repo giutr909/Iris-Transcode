@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -126,6 +126,7 @@ class ConvertPage(QWidget):
         clr = QPushButton(tr("Limpar"))
         clr.clicked.connect(self._clear)
         for b in (add, rem, clr):
+            b.setProperty("compact", True)  # the three fit in the 240 px file panel
             row.addWidget(b)
         ll.addLayout(row)
         split.addWidget(left)
@@ -142,6 +143,7 @@ class ConvertPage(QWidget):
         hl.addWidget(self.options)
         scroll.setWidget(holder)
         split.addWidget(scroll)
+        self._reflow = _PresetReflow(self.options, scroll)
         left.setMinimumWidth(240)
         left.setMaximumWidth(380)
         split.setStretchFactor(0, 0)
@@ -223,3 +225,36 @@ class ConvertPage(QWidget):
             out_dir = p.parent if self.same_dir.isChecked() else Path(self.out.path())
             self.ctx.submit(make_convert_job(self.ctx, p, out_dir, settings))
         self.on_submitted()
+
+
+class _PresetReflow(QObject):
+    """Moves the presets box below “Vídeo / Áudio | Sequência | Imagem” when both do not fit side by side."""
+
+    def __init__(self, opts, area: QScrollArea) -> None:  # noqa: ANN001
+        super().__init__(opts)
+        self.opts, self.area = opts, area
+        root = opts.layout()
+        self.top = root.itemAt(0).layout()
+        self.row2 = QHBoxLayout()
+        root.insertLayout(1, self.row2)
+        self.wrapped = False
+        area.viewport().installEventFilter(self)
+        QTimer.singleShot(0, self.reflow)
+
+    def eventFilter(self, obj, ev) -> bool:  # noqa: N802, ANN001
+        if ev.type() == QEvent.Type.Resize:
+            QTimer.singleShot(0, self.reflow)
+        return False
+
+    def reflow(self) -> None:
+        o = self.opts
+        free = self.area.viewport().width() - 16  # margins of the options holder
+        need = (o.kind.sizeHint().width() + o.preset.minimumSizeHint().width()
+                + o.preset_menu_btn.sizeHint().width() + 3 * self.top.spacing() + 24)
+        wrap = free < need
+        if wrap == self.wrapped:
+            return
+        self.wrapped = wrap
+        dest = self.row2 if wrap else self.top
+        for w in (o.preset, o.preset_menu_btn):
+            dest.addWidget(w, 1 if (w is o.preset and wrap) else 0)

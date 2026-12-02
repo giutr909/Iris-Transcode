@@ -26,5 +26,9 @@ Qt 5.15 — https://www.qt.io — GNU LGPL v3. Qt libraries are shipped as repla
 Playwright for Python (browser sniffer, 64-bit builds only, optional) —
   https://github.com/microsoft/playwright-python — Apache 2.0. Includes Node.js (MIT) as its driver runtime.
 Python — https://www.python.org — PSF License.
+Plus Jakarta Sans (interface font) — https://github.com/tokotype/PlusJakartaSans — SIL Open Font License 1.1
+  (iris_transcode/assets/fonts/OFL-PlusJakartaSans.txt).
+Unbounded (app name font) — https://github.com/googlefonts/unbounded — SIL Open Font License 1.1
+  (iris_transcode/assets/fonts/OFL-Unbounded.txt).
 certifi (MPL 2.0), requests / urllib3 (Apache 2.0 / MIT), websockets (BSD), mutagen (GPL v2+),
 pycryptodomex (BSD / Public domain), brotli (MIT).

@@ -114,7 +114,7 @@ Pausing holds a download's transfer, and freezes FFmpeg during conversions (it c
 |---|---|---|
 | Default output folder | your **Downloads** folder | Where files are saved. |
 | Language | system language | Português (Brasil), English, Español — applied immediately. |
-| Theme | Dark | Dark or Light. |
+| Theme | Light | Light or Dark. The switch at the bottom of the sidebar also changes it and saves the choice at once; **Restore default** goes back to light. |
 | Simultaneous tasks | 4 | How many tasks run at once. **0 = no limit.** |
 | When closing the window | Ask | Ask, Minimize to tray, or Quit. |
 | Browser cookies / cookies file | — | Use your login for content that requires an account. |
