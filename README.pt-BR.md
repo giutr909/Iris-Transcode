@@ -9,7 +9,7 @@
 ## Recursos
 
 **Baixar**
-- Plataformas de vídeo, redes sociais e [mais de 1000 sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md), links diretos, embeds e playlists.
+- Plataformas de vídeo, redes sociais e mais de 1000 sites, links diretos, embeds e playlists.
 - **HLS (.m3u8), DASH (.mpd)** e protocolos semelhantes, com download paralelo de fragmentos.
 - **Busca no navegador** para players que montam a URL do vídeo dinamicamente via JavaScript: o Iris Transcode abre a página no navegador baseado em Chromium instalado (via Playwright), você dá play e todos os fluxos HLS/DASH/MP4 detectados são listados para download (cookies e cabeçalhos são repassados).
 - Escolha de qualidade (144p → 8K), apenas áudio (MP3, WAV, AIFF, OGG Vorbis, M4A, Opus, FLAC — todos os bitrates/qualidades, taxa de amostragem e canais), legendas, miniatura, metadados, cookies do navegador, proxy e limite de velocidade.
