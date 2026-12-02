@@ -9,7 +9,7 @@
 ## Features
 
 **Download**
-- Video platforms, social networks and [1000+ other sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md), plus direct file links, embeds, playlists.
+- Video platforms, social networks and 1000+ other sites, plus direct file links, embeds, playlists.
 - **HLS (.m3u8), DASH (.mpd)** and similar protocols, with parallel fragment download.
 - **Browser sniffer** for players that build their stream URL dynamically with JavaScript: Iris Transcode opens the page in your installed Chromium-based browser (via Playwright), you press play, and every HLS/DASH/MP4 request is listed so you can download it (cookies and headers are forwarded).
 - Quality picker (144p → 8K), audio-only (MP3, WAV, AIFF, OGG Vorbis, M4A, Opus, FLAC — every bitrate/quality, sample rate and channels), subtitles, thumbnail, metadata, cookies from your browser, proxy, rate limit.
