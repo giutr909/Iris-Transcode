@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1
+- Converter: **still images can no longer be converted to video**. Images (JPEG, PNG, TIFF, WebP…) with output
+  *Video / Audio* are refused with a clear message; in a mixed list you can convert only the other files. For
+  images, choose *Image* or *Image sequence*.
+- Converter: the **Delete** key removes the selected files from the list.
+- Converter: **right-click menu** on the file list (and on the empty drop area): **Add… | Remove | Clear**.
+- Converter: **long file names** no longer break the look of the file list: they are shortened in the middle
+  (the extension stays visible, the full path is in the tooltip) and the list never scrolls sideways.
+- Window buttons: the **× − +** symbols are now drawn exactly in the centre of the circles.
+
 ## 0.3.0
 - New look (**Aurora**), light and dark: soft colourful gradient background, translucent glass panels and one accent
   colour used sparingly. **Light is the default on first run**. The switch at the bottom of the sidebar saves the

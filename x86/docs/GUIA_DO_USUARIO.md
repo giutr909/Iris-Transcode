@@ -138,7 +138,9 @@ Playlists são salvas numa pasta nova com o nome da playlist (`Playlist/01 - Tí
 ## 4. Converter
 
 1. Arraste arquivos ou pastas para a lista (ou clique em **Adicionar…**). Selecione um arquivo para ver suas
-   informações (resolução, codec, duração).
+   informações (resolução, codec, duração). Clique com o botão direito na lista para **Adicionar… / Remover /
+   Limpar**; a tecla **Delete** remove os arquivos selecionados. Nomes longos são encurtados no meio (passe o mouse
+   para ver o caminho completo).
 2. Escolha uma **predefinição** ou ajuste as abas.
 3. Escolha a pasta em **Salvar em** (ou marque **Mesma pasta do original**) e clique em **Converter**.
 
@@ -147,6 +149,9 @@ Playlists são salvas numa pasta nova com o nome da playlist (`Playlist/01 - Tí
 - **Vídeo / Áudio** — um arquivo de mídia.
 - **Sequência de imagens** — um arquivo por quadro (PNG, TIFF, EXR, DPX, JPEG...).
 - **Imagem** — um único quadro.
+
+Imagens estáticas (JPEG, PNG, TIFF...) não podem ser convertidas em **Vídeo / Áudio** — para elas, escolha
+**Imagem** ou **Sequência de imagens**.
 
 ### Abas
 

@@ -13,11 +13,12 @@ from PyQt5.QtCore import (
     QObject,
     QPointF,
     QPropertyAnimation,
+    QRectF,
     Qt,
     QTimer,
     QVariantAnimation,
 )
-from PyQt5.QtGui import QBrush, QColor, QCursor, QPainter, QRadialGradient
+from PyQt5.QtGui import QBrush, QColor, QCursor, QPainter, QPalette, QPen, QRadialGradient
 from PyQt5.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -285,6 +286,44 @@ class NavPills(QObject):
 
 
 # ----------------------------------------------------------------------------- frameless window
+class _LightButton(QPushButton):
+    """One round window button. The glyph (× − +) is drawn with lines on the exact centre of the circle, so it
+    stays centred whatever the font or the screen scaling (a text glyph sits on the font's baseline instead)."""
+
+    def __init__(self, glyph: str) -> None:
+        super().__init__()
+        self.glyph = glyph  # "close" | "min" | "max"
+        self.show_glyph = False
+
+    def set_glyph_visible(self, on: bool) -> None:
+        if on != self.show_glyph:
+            self.show_glyph = on
+            self.update()
+
+    def paintEvent(self, e) -> None:  # noqa: N802, ANN001
+        super().paintEvent(e)  # the coloured circle comes from the stylesheet
+        if not self.show_glyph or self.property("inactive"):
+            return
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = QPen(self.palette().color(QPalette.ColorRole.ButtonText))
+        pen.setWidthF(1.3)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        p.setPen(pen)
+        r = QRectF(self.rect())
+        c = r.center()
+        d = r.width() * 0.22  # half the stroke length (≈ 2.6 px on the 12 px button)
+        if self.glyph == "close":
+            p.drawLine(QPointF(c.x() - d, c.y() - d), QPointF(c.x() + d, c.y() + d))
+            p.drawLine(QPointF(c.x() - d, c.y() + d), QPointF(c.x() + d, c.y() - d))
+        else:
+            d *= 1.2
+            p.drawLine(QPointF(c.x() - d, c.y()), QPointF(c.x() + d, c.y()))
+            if self.glyph == "max":
+                p.drawLine(QPointF(c.x(), c.y() - d), QPointF(c.x(), c.y() + d))
+        p.end()
+
+
 class TrafficLights(QWidget):
     """macOS-style window buttons (close / minimise / maximise): glyphs on hover, grey when inactive."""
 
@@ -294,11 +333,11 @@ class TrafficLights(QWidget):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
-        self.btns: list[QPushButton] = []
-        for name, glyph, fn in (("tlClose", "×", on_close), ("tlMin", "−", on_minimize), ("tlMax", "+", self.toggle_max)):
-            b = QPushButton()
+        self.btns: list[_LightButton] = []
+        for name, glyph, fn in (("tlClose", "close", on_close), ("tlMin", "min", on_minimize),
+                                ("tlMax", "max", self.toggle_max)):
+            b = _LightButton(glyph)
             b.setObjectName(name)
-            b.setProperty("glyph", glyph)
             b.setCursor(Qt.CursorShape.ArrowCursor)
             b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             b.clicked.connect(fn)
@@ -311,11 +350,11 @@ class TrafficLights(QWidget):
 
     def enterEvent(self, _e) -> None:  # noqa: N802, ANN001
         for b in self.btns:
-            b.setText(b.property("glyph"))
+            b.set_glyph_visible(True)
 
     def leaveEvent(self, _e) -> None:  # noqa: N802, ANN001
         for b in self.btns:
-            b.setText("")
+            b.set_glyph_visible(False)
 
     def eventFilter(self, obj, ev) -> bool:  # noqa: N802, ANN001
         if ev.type() in (QEvent.Type.WindowActivate, QEvent.Type.WindowDeactivate):
@@ -324,6 +363,7 @@ class TrafficLights(QWidget):
                 b.setProperty("inactive", inactive)
                 b.style().unpolish(b)
                 b.style().polish(b)
+                b.update()
         return False
 
 

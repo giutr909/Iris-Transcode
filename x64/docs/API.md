@@ -41,6 +41,11 @@ The requested combination cannot be encoded.
 FFmpeg command line(s) for one conversion plus the output path and any non-blocking warnings.
 
 
+### class `ScanPlan`
+
+How the scan type is handled in one conversion.
+
+
 ### `build_convert(src: Path, out_dir: Path, s: ConvertSettings, info: MediaInfo | None = None, caps: Capabilities | None = None, ffmpeg: str = ffmpeg, passlog: str | None = None) -> BuildResult`
 
 Translate :class:`ConvertSettings` into FFmpeg command(s) for ``src`` → ``out_dir``.
@@ -62,6 +67,17 @@ Parse ``HH:MM:SS(.ms)``, ``MM:SS`` or plain seconds into seconds (``None`` if em
 ### `pick_encoder(codec: VideoCodec, rate_mode: str, caps: Capabilities | None) -> str`
 
 First encoder of the codec that this FFmpeg has (``None`` if none is available).
+
+### `scan_plan(s: ConvertSettings, info: MediaInfo | None, codec: VideoCodec, opt: Option | None, warnings: list[str]) -> ScanPlan`
+
+Resolve the requested scan type against the source and what the codec / profile can encode.
+
+### `standard_fps(src: float) -> str | None`
+
+Broadcast frame rate (MXF, MPEG-1/2) to use for a source rate; ``None`` when the source already uses one.
+
+Rates close to a standard one (variable frame rate, 29.87…) snap to it; lower rates go to an exact multiple when
+there is one (15 → 30, 12.5 → 25, 12 → 24), otherwise to the next standard rate (20 → 24).
 
 ### `target_height(s: ConvertSettings, info: MediaInfo | None) -> int`
 
@@ -113,6 +129,10 @@ Execute the commands of a :class:`BuildResult` sequentially (2-pass aware).
 
 ``on_progress(fraction, speed)`` is called as FFmpeg reports progress; setting ``cancel`` stops FFmpeg and
 removes the partial output; while ``paused()`` returns True the FFmpeg process is suspended.
+
+### `speed_text(fps: float, written: int, elapsed: float, frames: int = 0) -> str`
+
+Readable processing speed for the queue: frames per second for video, else KB/MB per second written (audio).
 
 ## `iris_transcode.core.downloader`
 
@@ -176,6 +196,13 @@ Environment hints shown in Settings (JS runtime for YouTube, yt-dlp version...).
 
 Download inside a job. Returns the produced file paths.
 
+A post whose media were chosen on the Download page (``opts.media_items``) downloads just those; a link
+downloaded without analysis that turns out to hold only images (no video) downloads its images.
+
+### `download_summary(opts: DownloadOptions) -> str`
+
+What a download produces, for the queue's "Encoder" column (e.g. ``Vídeo 1080p · MP4``, ``MP3 · CBR 320 kbps``).
+
 ### `fetch_info(opts: DownloadOptions, ffmpeg: Path | None = None) -> dict[str, Any]`
 
 Resolve metadata for a URL without downloading. Returns a compact dict for the UI.
@@ -200,9 +227,21 @@ Readable size, e.g. ``12.3 MB`` (empty for unknown).
 
 Readable remaining time, e.g. ``4:05`` or ``1:02:03``.
 
+### `image_ext(url: str, content_type: str | None = None) -> str`
+
+Extension of a downloaded image: from its Content-Type, else the link (``?format=png``, ``.webp``...).
+
 ### `js_runtimes() -> dict[str, dict[str, str]]`
 
 JavaScript runtimes for yt-dlp (needed by YouTube): the bundled Deno first, then any on PATH.
+
+### `list_post_media(opts: DownloadOptions, ffmpeg: Path | None = None) -> tuple[list[dict[str, Any]], str]`
+
+Media of a post (see :func:`_post_media`) — used when "Download" is clicked without analysing first.
+
+### `looks_like_playlist(url: str) -> bool`
+
+True when a link points to a playlist / album / set (or carries a ``list=`` parameter).
 
 ### `release_names(names: list[str]) -> None`
 
@@ -293,9 +332,11 @@ Encoders, muxers, filters and pixel formats supported by an FFmpeg binary.
 
 What ffprobe found in a file: streams, size, frame rate, colour, duration...
 
+- **`interlaced`** (propriedade) — True for interlaced video (two fields per frame).
 - **`is_hdr`** (propriedade) — True for PQ/HLG (HDR) video.
 - **`is_portrait`** (propriedade) — True when the video is taller than wide.
 - **`summary() -> str`** (método) — One-line human description shown under the file list on the Converter page.
+- **`top_field_first`** (propriedade) — Field dominance of interlaced video (True: top field first).
 
 ### `ffprobe_for(ffmpeg: Path) -> Path | None`
 
@@ -519,6 +560,14 @@ Video codecs allowed in a container.
 
 The option with the given value in a list of options (``None`` if absent).
 
+### `scan_choices(codec: VideoCodec | None, opt: Option | None = None) -> tuple[str, ...]`
+
+Scan types ("progressive", "tff", "bff") that a codec / profile can produce.
+
+### `settings_summary(s) -> str`
+
+What a conversion produces, e.g. ``ProRes 422 HQ + PCM 24-bit · MOV`` (queue's "Encoder" column).
+
 ### `suggest_bitrate_kbps(codec_key: str, height: int, fps: float = 30.0) -> int`
 
 Reasonable default video bitrate for a given codec and output height.
@@ -606,6 +655,91 @@ Activate a language ('' = system). Returns the code actually used.
 
 Translate a Portuguese source string into the active language and fill ``{placeholders}``.
 
+## `iris_transcode.ui.chrome`
+
+Window chrome of the Aurora look: painted background, frameless window with macOS-style buttons,
+animated sidebar highlight, soft shadows and the app-wide animations (windows, menus, dialogs, pages,
+status texts, progress bars).
+
+### class `AppPolish`
+
+App-wide event filter: rounded glass menus that fade in, dialogs that fade in, smooth progress bars.
+
+- **`eventFilter(obj, ev) -> bool`** (método) — eventFilter(self, watched: PySide6.QtCore.QObject, event: PySide6.QtCore.QEvent, /) -> bool
+
+### class `AuroraBackground`
+
+Paints the base colour plus the soft light blobs behind every other widget of the window.
+
+- **`eventFilter(obj, ev) -> bool`** (método) — eventFilter(self, watched: PySide6.QtCore.QObject, event: PySide6.QtCore.QEvent, /) -> bool
+- **`paintEvent(_e) -> None`** (método) — paintEvent(self, event: PySide6.QtGui.QPaintEvent, /) -> None
+
+### class `FadeLabel`
+
+QLabel whose new text appears smoothly (status lines, warnings, errors, completions).
+
+- **`setText(text: str) -> None`** (método) — setText(self, arg__1: str, /) -> None
+
+### class `FramelessHelper`
+
+Move (drag areas; double-click maximises) and resize (window edges) a frameless window.
+
+- **`eventFilter(obj, ev) -> bool`** (método) — eventFilter(self, watched: PySide6.QtCore.QObject, event: PySide6.QtCore.QEvent, /) -> bool
+
+### class `NavPills`
+
+Two rounded “pills” behind the sidebar buttons: one follows the mouse (fades), one marks the page.
+
+- **`eventFilter(obj, ev) -> bool`** (método) — eventFilter(self, watched: PySide6.QtCore.QObject, event: PySide6.QtCore.QEvent, /) -> bool
+
+### class `TrafficLights`
+
+macOS-style window buttons (close / minimise / maximise): glyphs on hover, grey when inactive.
+
+- **`enterEvent(_e) -> None`** (método) — enterEvent(self, event: PySide6.QtGui.QEnterEvent, /) -> None
+- **`eventFilter(obj, ev) -> bool`** (método) — eventFilter(self, watched: PySide6.QtCore.QObject, event: PySide6.QtCore.QEvent, /) -> bool
+- **`leaveEvent(_e) -> None`** (método) — leaveEvent(self, event: PySide6.QtCore.QEvent, /) -> None
+
+### `add_shadow(w: QWidget, color: str) -> QGraphicsDropShadowEffect`
+
+Soft neutral shadow under a card (no coloured glow).
+
+### `align_form_labels(root: QWidget) -> None`
+
+Form labels vertically centred on their field (keeps each form's horizontal alignment).
+
+### `animate(target: QObject, prop: bytes, start, end, ms: int, done=None) -> QPropertyAnimation`
+
+Run a one-shot property animation (deleted when it stops).
+
+### `fade_in(w: QWidget, ms: int, start: float = 0.0) -> None`
+
+Fade a child widget in through a temporary opacity effect (skipped if it already has another effect).
+
+### `fade_window(w: QWidget, end: float, ms: int, done=None) -> None`
+
+Animate the opacity of a top-level window.
+
+### `install_app_polish(app: QApplication) -> None`
+
+Install :class:`AppPolish` once on the application.
+
+### `rgba(text: str) -> QColor`
+
+QColor from ``rgba(r, g, b, a)`` (a in 0–255 or 0–1) or ``#rrggbb``.
+
+### `round_corners(win: QWidget) -> None`
+
+Windows 11: rounded corners and the system shadow for the frameless window (no-op elsewhere).
+
+### `smooth_progress(pb: QProgressBar) -> None`
+
+Make the bar glide to each new value instead of jumping (going back or hidden = immediate).
+
+### `wrap_long_checkboxes(root: QWidget, max_width: int = 340) -> None`
+
+Break a check box text that is wider than ``max_width`` into two lines (near the middle).
+
 ## `iris_transcode.ui.common`
 
 Small reusable widgets and helpers.
@@ -628,9 +762,11 @@ A rounded panel (``QFrame#card``) holding ``layout``.
 
 Replace the combo content with ``(data, label)`` pairs, keeping ``current`` if still present.
 
-### `label(text: str, name: str = , wrap: bool = False) -> QLabel`
+### `label(text: str, name: str = , wrap: bool = False, fade: bool = False) -> QLabel`
 
 A translated QLabel with an optional style name (title, subtitle, muted, warn...).
+
+``fade=True``: new texts appear smoothly (status lines, warnings, errors, completions).
 
 ### `select_data(combo: QComboBox, data: object) -> bool`
 
@@ -651,6 +787,7 @@ State shared by all pages: configuration, FFmpeg location/capabilities and the j
 - **`output_dir`** (propriedade) — Default output folder.
 - **`refresh_ffmpeg() -> None`** (método) — Locate FFmpeg again and detect its capabilities in the background.
 - **`save() -> None`** (método) — Save the configuration and apply it (queue limit...).
+- **`set_theme(theme: str) -> None`** (método) — Switch light/dark, save it right away and tell the window (stylesheet + painted parts).
 - **`submit(job: Job) -> Job`** (método) — Queue a job.
 
 ## `iris_transcode.ui.convert_options`
@@ -689,13 +826,19 @@ Converter page: file list (drag & drop), options panel and output folder.
 
 ### class `FileList`
 
-List that accepts dropped files/folders.
+List that accepts dropped files/folders. Long names are shortened in the middle (the extension stays
+visible, the full path is in the tooltip) so the panel never scrolls sideways. Delete removes the selection.
 
 - **`add_paths(paths: list[str]) -> None`** (método) — Add files (and media files inside folders), skipping duplicates.
 - **`dragEnterEvent(e) -> None`** (método) — dragEnterEvent(self, event: PySide6.QtGui.QDragEnterEvent, /) -> None
 - **`dragMoveEvent(e) -> None`** (método) — dragMoveEvent(self, e: PySide6.QtGui.QDragMoveEvent, /) -> None
 - **`dropEvent(e) -> None`** (método) — dropEvent(self, event: PySide6.QtGui.QDropEvent, /) -> None
+- **`keyPressEvent(e) -> None`** (método) — keyPressEvent(self, event: PySide6.QtGui.QKeyEvent, /) -> None
 - **`paths() -> list[Path]`** (método) — Files currently in the list.
+
+### `is_still_image(path: Path) -> bool`
+
+True for a single still picture (by extension).
 
 ### `make_convert_job(ctx: AppContext, src: Path, out_dir: Path, settings: ConvertSettings) -> Job`
 
@@ -717,18 +860,20 @@ Download page: paste a link, optionally analyse it, choose video quality or audi
 
 ## `iris_transcode.ui.main_window`
 
-Main window: sidebar navigation + pages, system-tray icon and close-to-background.
+Main window: frameless Aurora window with sidebar navigation + pages, system-tray icon and close-to-background.
 
 ### class `MainWindow`
 
 Main window: sidebar, pages, tray icon and the minimise-to-background behaviour.
 
+- **`apply_theme(theme: str) -> None`** (método) — Restyle the app for ``theme`` (stylesheet, painted background, shadows, switch label).
 - **`closeEvent(e) -> None`** (método) — closeEvent(self, event: PySide6.QtGui.QCloseEvent, /) -> None
 - **`dispose() -> None`** (método) — Close silently (used when the window is rebuilt, e.g. after a language change).
 - **`dragEnterEvent(e: QDragEnterEvent) -> None`** (método) — dragEnterEvent(self, event: PySide6.QtGui.QDragEnterEvent, /) -> None
 - **`dropEvent(e: QDropEvent) -> None`** (método) — dropEvent(self, event: PySide6.QtGui.QDropEvent, /) -> None
 - **`quit_app() -> None`** (método) — Really quit (cancels running jobs after confirmation).
 - **`restore() -> None`** (método) — Show the window again (from the tray).
+- **`showEvent(e) -> None`** (método) — showEvent(self, event: PySide6.QtGui.QShowEvent, /) -> None
 - **`show_page(idx: int) -> None`** (método) — Switch page: 0 Download, 1 Convert, 2 Queue, 3 Settings.
 
 ## `iris_transcode.ui.queue_page`
@@ -777,8 +922,16 @@ QThread(self, /, parent: PySide6.QtCore.QObject | None = None) -> None
 
 ## `iris_transcode.ui.theme`
 
-Application stylesheet (dark and light) built from a small colour palette.
+Application stylesheet — the “Aurora” look (light and dark) — and the bundled fonts.
 
-### `stylesheet(theme: str = dark) -> str`
+Colour rule 60-30-10: 60% background (base colour + soft light blobs painted by ``chrome.AuroraBackground``),
+30% glass surfaces (sidebar, cards, fields, buttons), 10% accent (primary button, active page, selection, progress).
+Fonts (SIL Open Font License, in ``assets/fonts``): Unbounded for the app name, Plus Jakarta Sans for everything else.
 
-Qt stylesheet for the ``dark`` or ``light`` theme (also draws the arrow / “…” glyphs).
+### `load_fonts() -> None`
+
+Register the bundled fonts and make Plus Jakarta Sans the application font (needs a QApplication).
+
+### `stylesheet(theme: str = light) -> str`
+
+Qt stylesheet for the ``light`` or ``dark`` theme (also draws the arrow / “…” glyphs).

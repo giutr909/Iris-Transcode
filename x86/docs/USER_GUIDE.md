@@ -75,6 +75,9 @@ you can download all of them or only the ones you tick.
 
 Add files (drag & drop or **Add…**), pick a preset or adjust the tabs (*Format & video*, *Audio*, *Image*, *Color*),
 choose the output folder and click **Convert**. Output kinds: *Video / Audio*, *Image sequence*, *Image*.
+Right-click the file list for **Add… / Remove / Clear**; the **Delete** key removes the selected files. Long file
+names are shortened in the middle (hover for the full path). Still images (JPEG, PNG, TIFF…) cannot be converted to
+*Video / Audio* — choose *Image* or *Image sequence* for them.
 
 **Presets (XML)** — the **“…”** button next to *Presets…* lets you **save the current settings as a preset**,
 **import** and **export** presets as XML (to back them up or move them to another PC) and **delete** a saved preset.
