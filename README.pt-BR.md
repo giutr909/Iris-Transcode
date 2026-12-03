@@ -12,6 +12,9 @@
 > Dá para trocar pela barra lateral, e Configurações → Tema → *Restaurar padrão* volta a ele. Veja o
 > [CHANGELOG](CHANGELOG.md).
 
+> **O Iris Transcode não é capaz de quebrar nem burlar DRM.** Ele não tem nenhum código de descriptografia. Quando
+> um vídeo é protegido por DRM (reprodução criptografada), o app avisa e não faz o download.
+
 ## Capturas de tela
 
 | Modo claro (padrão) | Modo escuro |
@@ -155,7 +158,7 @@ Recomenda-se um build completo (x264, x265, SVT-AV1, VP9, zimg, …): [BtbN](htt
 
 ## Limites e aviso legal
 
-- **DRM não é contornado.** Streams protegidos (Widevine/PlayReady/FairPlay) são informados como não suportados.
+- **DRM não pode ser quebrado nem burlado.** O app não tem código de descriptografia e nunca tenta remover ou contornar proteções contra cópia. Vídeos protegidos por DRM são informados como não suportados: o *Buscar no navegador* avisa assim que o player usa DRM, e o download de um fluxo assim para com o código `DL-103`.
 - **MXF e MPEG-1/2 só aceitam taxas de quadros de broadcast (23,976–120 fps).** Com a *Taxa de quadros* em *Original*, outras taxas da origem (ex.: gravações de tela a 15 fps, vídeos da internet a 12,5 fps ou com taxa variável) são convertidas automaticamente para a taxa padrão mais próxima (15 → 30, 12,5 → 25, 29,87 → 29,97), com um aviso.
 - Indisponíveis como saída: **LXF** (o FFmpeg não tem muxer; serve como entrada) e **VC-1/WMV 9** (somente decodificação; WMV 7/8 funciona).
 - Baixe apenas conteúdo seu ou que você tenha permissão para baixar, respeitando os termos dos sites e a lei local. O uso é de sua responsabilidade.
