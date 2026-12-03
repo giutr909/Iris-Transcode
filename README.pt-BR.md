@@ -48,9 +48,13 @@ O que o seu FFmpeg não consegue codificar aparece desabilitado. A matriz comple
 | Pasta | Edição | Situação |
 |---|---|---|
 | [`x64/`](x64) | Windows 10/11 64 bits (PySide6 / Qt 6) | ✅ Versão atual |
-| [`x86/`](x86) | Windows 8.1+ 32 e 64 bits (PyQt5 / Qt 5.15) | ✅ Versão atual |
+| [`x86/`](x86) | Windows 8.1+ 32 e 64 bits (PyQt5 / Qt 5.15) | Versão final **0.3.2** — não é mais atualizada |
 
 As duas edições são cópias independentes: o trabalho em `x86/` nunca altera o app x64 já lançado.
+
+> **A edição 32 bits / legacy não será mais atualizada.** A versão **0.3.2** é a última e a mais estável dela e
+> continua disponível em [Releases](https://github.com/giutr909/Iris-Transcode/releases). Novidades e correções
+> entram só na edição x64.
 
 ## Requisitos mínimos
 
@@ -96,7 +100,7 @@ estas limitações em relação a ela:
 | Requisito extra | — | No Windows 8.1, é preciso o Universal C Runtime (KB2999226) |
 | Testado em | Windows 10/11 64 bits | Só Windows 11 64 bits — **ainda não testado num Windows 8.1 ou Windows 10 32 bits de verdade** |
 
-Relatos de quem usa Windows 8.1 ou Windows 10 32 bits são muito bem-vindos — veja [CONTRIBUTING.md](CONTRIBUTING.md).
+A edição legacy fica na versão **0.3.2** e não vai receber novidades nem correções; as limitações acima são definitivas.
 
 ## Download (executável pronto)
 
@@ -105,7 +109,7 @@ Baixe em [Releases](https://github.com/giutr909/Iris-Transcode/releases) — nã
 | Sistema | Situação | Arquivo |
 |---|---|---|
 | Windows 10/11 (x64) | ✅ Disponível e testado | `IrisTranscode-<versão>-windows-x64-setup.exe` (instalador, sem admin) ou `…-windows-x64.zip` (portátil: extraia e rode `IrisTranscode.exe`) |
-| Windows 8.1/10 (32 bits, x86) | ✅ Disponível — versão atual; [tem limitações](#compatibilidade) | `IrisTranscode-<versão>-windows-legacy-x86-setup.exe` (instala como *Iris Transcode Legacy*, ao lado da edição x64) ou `…-windows-legacy-x86.zip` |
+| Windows 8.1/10 (32 bits, x86) | ✅ Disponível — versão final 0.3.2, não é mais atualizada; [tem limitações](#compatibilidade) | `IrisTranscode-0.3.2-windows-legacy-x86-setup.exe` (instala como *Iris Transcode Legacy*, ao lado da edição x64) ou `…-windows-legacy-x86.zip` |
 | Linux (x64) | 🚧 O trabalho na versão para Linux está começando agora | — |
 | macOS (ARM) | 🚧 Ainda não lançado | — |
 
