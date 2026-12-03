@@ -243,9 +243,17 @@ Media of a post (see :func:`_post_media`) — used when "Download" is clicked wi
 
 True when a link points to a playlist / album / set (or carries a ``list=`` parameter).
 
+### `manifest_drm(text: str) -> str`
+
+DRM system named by an HLS / DASH manifest (``Widevine``, ``PlayReady``, ``FairPlay``, ``DRM``) or ``""``.
+
 ### `release_names(names: list[str]) -> None`
 
 Forget file names reserved by a finished download.
+
+### `stream_drm(url: str, ydl_opts: dict[str, Any] | None = None) -> str`
+
+Fetch a stream's manifest (and the first variant of an HLS master) and report its DRM system, if any.
 
 ### `unique_suffix(stem_path: Path, ext: str, taken: set[str] | None = None) -> str`
 
@@ -618,15 +626,24 @@ A media request captured by “Find in browser” (URL, kind, size, headers).
 
 Kind of media for a captured request (``hls``, ``dash``, ``video``, ``audio``) or ``None``.
 
+### `drm_name(key_system: str) -> str`
+
+Readable DRM name for an EME key system (``com.widevine.alpha`` → ``Widevine``).
+
+### `is_ad(url: str) -> bool`
+
+True for requests to known ad servers (pre-roll clips are not the page's video).
+
 ### `playwright_available() -> bool`
 
 True if the browser-automation component is installed.
 
-### `sniff(page_url: str, stop: threading.Event, on_found: Callable[[SniffedMedia], None], browser: str = msedge, headless: bool = False, on_status: Callable[[str], None] | None = None, max_seconds: float = 900) -> Path | None`
+### `sniff(page_url: str, stop: threading.Event, on_found: Callable[[SniffedMedia], None], browser: str = msedge, headless: bool = False, on_status: Callable[[str], None] | None = None, max_seconds: float = 900, on_drm: Callable[[str], None] | None = None) -> Path | None`
 
 Open ``page_url`` and report media requests until ``stop`` is set or the window is closed.
 
-Returns the path of a cookies.txt exported from the browser session (or ``None``).
+``on_drm`` is called once with the DRM name (Widevine, PlayReady...) when the page's player plays encrypted
+media. Returns the path of a cookies.txt exported from the browser session (or ``None``).
 
 ### `write_cookie_file(cookies: list[dict], path: Path) -> Path`
 

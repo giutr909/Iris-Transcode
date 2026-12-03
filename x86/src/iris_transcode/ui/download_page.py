@@ -631,7 +631,7 @@ class DownloadPage(QWidget):
             url=m.url, out_dir=Path(self.out.path() or cfg.output_dir), headers=dict(m.headers),
             cookies_file=str(cookies) if cookies else cfg.cookies_file, proxy=cfg.proxy, rate_limit=cfg.rate_limit,
             concurrent_fragments=cfg.concurrent_fragments, filename=m.page_title or "video", quality="best",
-            metadata=False, playlist_folder=cfg.playlist_folder,
+            metadata=False, playlist_folder=cfg.playlist_folder, direct=True,
         )
         if self.audio_mode:
             opts.quality = "audio"

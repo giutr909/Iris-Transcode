@@ -61,7 +61,7 @@ analyzing, *Specific format*.
 Plus *Sample rate* and *Channels* (Original, Stereo, Mono).
 
 **Other options** — subtitles (with *Embed*), thumbnail, metadata, whole playlist, HLS via FFmpeg, convert after
-downloading, output folder, and **Find in browser** for protected/dynamic players.
+downloading, output folder, and **Find in browser** for protected/dynamic players (ads are skipped; if the player uses DRM protection a warning appears at once, as DRM-protected video cannot be downloaded).
 
 **Repeated downloads are never overwritten:** `My video.mp4`, then `My video(2).mp4` … `My video(5).mp4`.
 Playlists are saved in a new folder named after the playlist (Settings → *Create a folder named after the
