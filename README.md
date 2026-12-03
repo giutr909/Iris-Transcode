@@ -12,6 +12,9 @@
 > can switch it from the sidebar, and Settings → Theme → *Restore default* brings it back. See the
 > [CHANGELOG](CHANGELOG.md).
 
+> **Iris Transcode cannot break or bypass DRM.** It has no decryption code of any kind. When a video is protected
+> by DRM (encrypted playback), the app tells you so and does not download it.
+
 ## Screenshots
 
 Version 0.3.0, interface in Portuguese (English and Spanish are also available in Settings → Language).
@@ -157,7 +160,7 @@ Full-featured builds (x264, x265, SVT-AV1, VP9, zimg, …) are recommended: [Btb
 
 ## Limits & legal
 
-- **DRM is not circumvented.** Widevine/PlayReady/FairPlay-protected streams are reported as unsupported.
+- **DRM cannot be broken or bypassed.** The app has no decryption code and never tries to remove or get around copy protection. DRM-protected videos are reported as unsupported: *Find in browser* warns as soon as the player uses DRM, and a download of such a stream stops with code `DL-103`.
 - **MXF and MPEG-1/2 only accept broadcast frame rates (23.976–120 fps).** With *Frame rate* on *Original*, other source rates (e.g. 15 fps screen recordings, 12.5 fps or variable-rate web videos) are converted automatically to the nearest standard rate (15 → 30, 12.5 → 25, 29.87 → 29.97) and a notice is shown.
 - Not available as output: **LXF** (FFmpeg has no muxer; it can be used as input) and **VC-1/WMV 9** (decode only; WMV 7/8 supported).
 - Download only content you own or have permission to download, and respect each site's terms and your local laws. You are responsible for how you use this tool.
