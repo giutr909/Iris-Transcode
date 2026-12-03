@@ -2,6 +2,9 @@
 
 Edition of Iris Transcode for **older Windows: 8.1 and 10, 32-bit (x86) and 64-bit**.
 
+> **This edition is no longer updated.** Version **0.3.2** is its final and most stable release. New features and
+> fixes go only into the [x64 edition](../x64).
+
 This folder started as a copy of [`x64/`](../x64) (version 0.2.0) and was ported to Qt 5. The x64 edition is not
 changed by this work.
 
@@ -48,5 +51,5 @@ python scripts/build.py              # -> release/IrisTranscode-<ver>-windows-le
 - [x] Port UI from PySide6 to PyQt5 (Qt 5.15)
 - [x] Build script: 32-bit Python, 32-bit FFmpeg, no Deno/Playwright
 - [x] Installer (Inno Setup) for x86, `MinVersion=6.3` (Windows 8.1)
-- [x] Released (since 0.2.1; current version 0.3.0, with the new look)
+- [x] Released (since 0.2.1; final version 0.3.2 — no further updates)
 - [ ] Test on a real Windows 8.1 and Windows 10 32-bit machine
