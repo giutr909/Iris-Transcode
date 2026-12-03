@@ -77,7 +77,7 @@ análise, o botão vira **Cancelar análise**.
 | Opção | O que faz |
 |---|---|
 | **Qualidade** | Altura máxima (144p até 8K) ou **Melhor disponível**. Se a resolução escolhida não existir, usa a mais próxima abaixo. |
-| **Contêiner** | Formato do arquivo final: Automático (o que o site oferece), MP4, MKV ou WebM. |
+| **Contêiner** | Formato do arquivo final: Automático (o que o site oferece), MP4, MKV ou WebM. **MP4** sai sempre em H.264 (ou HEVC) + AAC com taxa de quadros constante, pronto para editores de vídeo: na mesma resolução, prefere os streams H.264/AAC do site; se só houver VP9/AV1/Opus, converte depois do download. |
 | **Formato específico** | Aparece após **Analisar**: escolhe exatamente um formato da lista do site (substitui a Qualidade). |
 
 ### Modo Apenas áudio
