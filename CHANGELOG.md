@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.2
+- Download → *Find in browser*: streams found in the browser failed in the queue when the manifest was served
+  from the site's own video server (e.g. news sites): the HLS / DASH stream was handed to the site's page
+  reader instead of being downloaded directly. Detection and conversion were fine; the stream is now always
+  downloaded directly.
+- *Find in browser*: when the page's player uses **DRM protection** (encrypted playback) a warning appears at
+  once, the streams are tagged, and sending one to the queue asks for confirmation. DRM-protected
+  HLS streams now fail with the clear code **DL-103** instead of an unexplained FFmpeg error.
+- *Find in browser*: ad clips (pre-roll) are no longer listed as the page's video.
+
 ## 0.3.1
 - Converter: **still images can no longer be converted to video**. Images (JPEG, PNG, TIFF, WebP…) with output
   *Video / Audio* are refused with a clear message; in a mixed list you can convert only the other files. For

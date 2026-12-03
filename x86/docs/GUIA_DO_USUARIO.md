@@ -108,7 +108,7 @@ usado automaticamente.
 | **HLS via FFmpeg** | Alternativa quando o download nativo de HLS falha. |
 | **Converter depois de baixar** | Ao terminar, converte com as configurações atuais da tela Converter. |
 | **Salvar em** | Pasta de destino deste download. |
-| **Buscar no navegador** | Para players protegidos/dinâmicos: abre a página no Edge/Chrome, você dá play e os fluxos de vídeo detectados aparecem numa lista para baixar. |
+| **Buscar no navegador** | Para players protegidos/dinâmicos: abre a página no Edge/Chrome, você dá play e os fluxos de vídeo detectados aparecem numa lista para baixar. Anúncios são ignorados; se o player usar proteção DRM, um aviso aparece na hora (vídeo com DRM não pode ser baixado). |
 
 ### Nome dos arquivos e downloads repetidos
 

@@ -221,6 +221,7 @@ class DownloadOptions:
     playlist_folder: bool = True  # playlists go into a folder named after the playlist
     playlist_items: str = ""  # yt-dlp "playlist_items" (e.g. "2,4"): only these entries of a post / playlist
     media_items: list[dict[str, Any]] = field(default_factory=list)  # chosen media of a post (images / carousel)
+    direct: bool = False  # the URL is the stream itself (HLS/DASH manifest or media file found in the browser)
 
 
 def clean(text: str) -> str:
@@ -896,12 +897,17 @@ def _download_ytdlp(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale:
                 else:
                     pp = get_postprocessor(key)(ydl, **pp_def)
                 ydl.add_post_processor(pp, when=when)
-            info = ydl.extract_info(opts.url, download=True)
+            # a stream found in the browser (manifest / file on the site's own CDN, e.g. *.video.<site>.com) would
+            # otherwise go to the site's page extractor, which expects an HTML page and fails: read it directly
+            info = ydl.extract_info(opts.url, download=True, ie_key="Generic" if opts.direct else None)
     except DownloadCancelled as exc:
         raise Cancelled() from exc
     except (DownloadError, Cancelled) as exc:
         if job.cancel_event.is_set():
             raise Cancelled() from exc
+        drm = stream_drm(opts.url, o) if opts.direct and "drm" not in str(exc).lower() else ""
+        if drm:  # yt-dlp misses some DRM'd HLS (SAMPLE-AES + Widevine/PlayReady/FairPlay) and FFmpeg fails obscurely
+            raise DownloadFailure(f"{exc}\nThis video is DRM protected ({drm})") from exc
         raise DownloadFailure(str(exc)) from exc
     finally:
         release_names(reserved)
@@ -920,6 +926,44 @@ def _download_ytdlp(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale:
 
     collect(info)
     return paths
+
+
+# DRM markers in HLS / DASH manifests. AES-128 / identity keys are plain encryption that FFmpeg handles: not DRM.
+_DRM_IN_MANIFEST = (
+    (re.compile(r"(?i)edef8ba9-79d6-4ace-a3c8-27dcd51d21ed|com\.widevine"), "Widevine"),
+    (re.compile(r"(?i)9a04f079-9840-4286-ab92-e65be0885f95|com\.microsoft\.playready"), "PlayReady"),
+    (re.compile(r"(?i)URI=\"skd://|com\.apple\.streamingkeydelivery"), "FairPlay"),
+    (re.compile(r"(?i)#EXT-X-(?:SESSION-)?KEY:[^\n]*METHOD=SAMPLE-AES[^\n]*KEYFORMAT=\"(?!identity\")"), "DRM"),
+    (re.compile(r"(?i)<(?:\w+:)?ContentProtection\b"), "DRM"),
+)
+
+
+def manifest_drm(text: str) -> str:
+    """DRM system named by an HLS / DASH manifest (``Widevine``, ``PlayReady``, ``FairPlay``, ``DRM``) or ``""``."""
+    return next((name for rx, name in _DRM_IN_MANIFEST if rx.search(text)), "")
+
+
+def stream_drm(url: str, ydl_opts: dict[str, Any] | None = None) -> str:
+    """Fetch a stream's manifest (and the first variant of an HLS master) and report its DRM system, if any."""
+    from urllib.parse import urljoin
+
+    o = {k: v for k, v in (ydl_opts or {}).items() if k in ("http_headers", "cookiefile", "proxy", "socket_timeout")}
+    o.update(quiet=True, no_warnings=True)
+    try:
+        with yt_dlp.YoutubeDL(o) as ydl:
+            def get(u: str) -> str:
+                with ydl.urlopen(u) as r:
+                    head = r.read(2_000_000)
+                return head.decode("utf-8", "ignore") if b"#EXTM3U" in head[:64] or b"<MPD" in head[:4096] else ""
+            text = get(url)
+            found = manifest_drm(text)
+            if not found and "#EXT-X-STREAM-INF" in text:
+                m = re.search(r"#EXT-X-STREAM-INF[^\n]*\n\s*([^#\s][^\n]*)", text)
+                if m:
+                    found = manifest_drm(get(urljoin(url, m.group(1).strip())))
+            return found
+    except Exception:  # noqa: BLE001 - only a diagnostic: keep the original error
+        return ""
 
 
 def js_runtimes() -> dict[str, dict[str, str]]:
