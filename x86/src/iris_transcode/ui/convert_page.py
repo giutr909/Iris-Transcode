@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PyQt5.QtCore import QEvent, QObject, Qt, QTimer
+from PyQt5.QtGui import QKeySequence
 from PyQt5.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -13,6 +14,7 @@ from PyQt5.QtWidgets import (
     QLabel,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QMessageBox,
     QPushButton,
     QScrollArea,
@@ -47,14 +49,37 @@ def make_convert_job(ctx: AppContext, src: Path, out_dir: Path, settings: Conver
     return Job("convert", src.name, run, source=str(src), encoder=settings_summary(settings))
 
 
+# single-frame formats: a still image cannot become a video (GIF is left out: it may be animated)
+STILL_IMAGE_EXTS = frozenset("jpg jpeg jxl png webp tif tiff bmp dpx exr tga".split())
+
+
+def is_still_image(path: Path) -> bool:
+    """True for a single still picture (by extension)."""
+    return path.suffix.lower().lstrip(".") in STILL_IMAGE_EXTS
+
+
 class FileList(QListWidget):
-    """List that accepts dropped files/folders."""
+    """List that accepts dropped files/folders. Long names are shortened in the middle (the extension stays
+    visible, the full path is in the tooltip) so the panel never scrolls sideways. Delete removes the selection."""
 
     def __init__(self) -> None:
         super().__init__()
+        self.on_delete = lambda: None
         self.setAcceptDrops(True)
         self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.setAlternatingRowColors(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setTextElideMode(Qt.TextElideMode.ElideMiddle)
+        self.setWordWrap(False)
+        self.setUniformItemSizes(True)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+
+    def keyPressEvent(self, e) -> None:  # noqa: N802, ANN001
+        if e.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace) and self.selectedItems():
+            self.on_delete()
+            e.accept()
+            return
+        super().keyPressEvent(e)
 
     def dragEnterEvent(self, e) -> None:  # noqa: N802, ANN001
         if e.mimeData().hasUrls():
@@ -111,8 +136,12 @@ class ConvertPage(QWidget):
         ll.setContentsMargins(0, 0, 8, 0)
         self.files = FileList()
         self.files.currentItemChanged.connect(self._show_info)
+        self.files.on_delete = self._remove
+        self.files.customContextMenuRequested.connect(lambda pos: self._context_menu(self.files, pos))
         self.drop_hint = label("Solte arquivos aqui\nou clique em “Adicionar”", "drop")
         self.drop_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.drop_hint.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.drop_hint.customContextMenuRequested.connect(lambda pos: self._context_menu(self.drop_hint, pos))
         ll.addWidget(self.drop_hint)
         ll.addWidget(self.files, 1)
         self.files.hide()
@@ -184,9 +213,39 @@ class ConvertPage(QWidget):
             self.add_files(paths)
 
     def _remove(self) -> None:
-        for it in self.files.selectedItems():
+        items = self.files.selectedItems()
+        if not items:
+            return
+        next_row = min(self.files.row(it) for it in items)
+        for it in items:
             self.files.takeItem(self.files.row(it))
+        if self.files.count():  # keep a selection so Delete can be pressed again
+            self.files.setCurrentRow(min(next_row, self.files.count() - 1))
+        else:
+            self.info.setText("")
         self._refresh_list()
+
+    def _context_menu(self, source: QWidget, pos) -> None:  # noqa: ANN001
+        """Right-click on the file list (or the empty drop area): Add… | Remove | Clear."""
+        if source is self.files:
+            it = self.files.itemAt(pos)
+            if it is not None and not it.isSelected():
+                self.files.setCurrentItem(it)
+        menu = QMenu(self)
+        a_add = menu.addAction(tr("Adicionar…"))
+        menu.addSeparator()
+        a_rem = menu.addAction(tr("Remover"))
+        a_rem.setShortcut(QKeySequence(QKeySequence.StandardKey.Delete))
+        a_rem.setEnabled(bool(self.files.selectedItems()))
+        a_clr = menu.addAction(tr("Limpar"))
+        a_clr.setEnabled(self.files.count() > 0)
+        chosen = menu.exec(source.mapToGlobal(pos))
+        if chosen is a_add:
+            self._add()
+        elif chosen is a_rem:
+            self._remove()
+        elif chosen is a_clr:
+            self._clear()
 
     def _clear(self) -> None:
         self.files.clear()
@@ -217,6 +276,21 @@ class ConvertPage(QWidget):
             QMessageBox.warning(self, tr("Configuração inválida"), "\n".join(errors))
             return
         settings = self.options.get_settings()
+        if settings.output_kind == "media":
+            stills = [p for p in paths if is_still_image(p)]
+            if stills:
+                names = "\n".join(f"• {p.name}" for p in stills[:6]) + ("\n…" if len(stills) > 6 else "")
+                text = tr("Imagens estáticas não podem ser convertidas em vídeo:") + f"\n\n{names}\n\n" \
+                    + tr("Para convertê-las, escolha “Imagem” ou “Sequência de imagens”.")
+                if len(stills) == len(paths):
+                    QMessageBox.warning(self, tr("Converter"), text)
+                    return
+                answer = QMessageBox.question(
+                    self, tr("Converter"), text + "\n\n" + tr("Converter apenas os outros arquivos?"),
+                    QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel, QMessageBox.StandardButton.Ok)
+                if answer != QMessageBox.StandardButton.Ok:
+                    return
+                paths = [p for p in paths if not is_still_image(p)]
         self.ctx.config.last_convert = settings.to_dict()
         if not self.same_dir.isChecked():
             self.ctx.config.output_dir = self.out.path() or self.ctx.config.output_dir

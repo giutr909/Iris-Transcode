@@ -13,7 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from ..i18n import tr
-from .builder import BuildResult, build_convert, effective_duration
+from .builder import BuildError, BuildResult, build_convert, effective_duration
 from .ffmpeg import Capabilities, MediaInfo, popen_hidden, probe, resume_process, suspend_process
 from .jobs import Cancelled, Job
 from .settings import ConvertSettings
@@ -141,6 +141,8 @@ def convert_file(
     src, out_dir = src.absolute(), out_dir.absolute()
     out_dir.mkdir(parents=True, exist_ok=True)
     info = info or probe(src, ffmpeg)
+    if info is not None and info.is_image and settings.output_kind == "media":
+        raise BuildError(tr("Imagem estática não pode ser convertida em vídeo. Escolha “Imagem” ou “Sequência de imagens”."))
     if info is not None and info.duration and not job.media_duration:
         job.update(media_duration=info.duration)
     result = build_convert(src, out_dir, settings, info, caps, str(ffmpeg))

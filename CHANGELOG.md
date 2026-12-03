@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.2
+- Download → *Find in browser*: streams found in the browser failed in the queue when the manifest was served
+  from the site's own video server (e.g. news sites): the HLS / DASH stream was handed to the site's page
+  reader instead of being downloaded directly. Detection and conversion were fine; the stream is now always
+  downloaded directly.
+- *Find in browser*: when the page's player uses **DRM protection** (encrypted playback) a warning appears at
+  once, the streams are tagged, and sending one to the queue asks for confirmation. DRM-protected
+  HLS streams now fail with the clear code **DL-103** instead of an unexplained FFmpeg error.
+- *Find in browser*: ad clips (pre-roll) are no longer listed as the page's video.
+
+## 0.3.1
+- Converter: **still images can no longer be converted to video**. Images (JPEG, PNG, TIFF, WebP…) with output
+  *Video / Audio* are refused with a clear message; in a mixed list you can convert only the other files. For
+  images, choose *Image* or *Image sequence*.
+- Converter: the **Delete** key removes the selected files from the list.
+- Converter: **right-click menu** on the file list (and on the empty drop area): **Add… | Remove | Clear**.
+- Converter: **long file names** no longer break the look of the file list: they are shortened in the middle
+  (the extension stays visible, the full path is in the tooltip) and the list never scrolls sideways.
+- Window buttons: the **× − +** symbols are now drawn exactly in the centre of the circles.
+
 ## 0.3.0
 - New look (**Aurora**), light and dark: soft colourful gradient background, translucent glass panels and one accent
   colour used sparingly. **Light is the default on first run**. The switch at the bottom of the sidebar saves the
