@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QMessageBox,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -28,6 +29,7 @@ from .common import label
 class SniffThread(QThread):
     found = Signal(object)
     status = Signal(str)
+    drm = Signal(str)  # DRM system the page's player uses (Widevine, PlayReady...)
     done = Signal(object, str)  # cookie path | None, error
 
     def __init__(self, url: str, browser: str) -> None:
@@ -37,7 +39,8 @@ class SniffThread(QThread):
 
     def run(self) -> None:
         try:
-            cookies = sniff(self.url, self.stop, self.found.emit, self.browser, on_status=self.status.emit)
+            cookies = sniff(self.url, self.stop, self.found.emit, self.browser, on_status=self.status.emit,
+                            on_drm=self.drm.emit)
             self.done.emit(cookies, "")
         except Exception as exc:  # noqa: BLE001
             self.done.emit(None, str(exc))
@@ -55,12 +58,16 @@ class SnifferDialog(QDialog):
         self.media: list[SniffedMedia] = []
         self._pending: SniffedMedia | None = None
         self._cookies: Path | None = None
+        self.drm = ""  # set when the page's player plays DRM-protected (encrypted) media
 
         lay = QVBoxLayout(self)
         lay.setSpacing(10)
         lay.addWidget(label("Um navegador foi aberto. Reproduza o vídeo na página — os fluxos detectados aparecem abaixo.", wrap=True))
         self.status = label("Iniciando…", "muted")
         lay.addWidget(self.status)
+        self.drm_lb = label("", "warn", wrap=True)
+        self.drm_lb.hide()
+        lay.addWidget(self.drm_lb)
 
         self.table = QTableWidget(0, 3)
         self.table.setHorizontalHeaderLabels([tr("Tipo"), tr("Tamanho"), "URL"])
@@ -95,14 +102,29 @@ class SnifferDialog(QDialog):
         self.worker = SniffThread(url, browser)
         self.worker.found.connect(self._on_found)
         self.worker.status.connect(self.status.setText)
+        self.worker.drm.connect(self._on_drm)
         self.worker.done.connect(self._on_done)
         self.worker.start()
+
+    def _kind_text(self, m: SniffedMedia) -> str:
+        return tr(m.label) + (f" · {self.drm}" if self.drm else "")
+
+    def _on_drm(self, name: str) -> None:
+        """The player switched to encrypted playback: say so at once and tag the streams."""
+        self.drm = name
+        self.drm_lb.setText(tr("⚠ Este player reproduz o vídeo com proteção DRM ({d}). Fluxos criptografados não "
+                               "podem ser baixados nem convertidos.", d=name))
+        self.drm_lb.show()
+        for r, m in enumerate(self.media):
+            it = self.table.item(r, 0)
+            if it is not None:
+                it.setText(self._kind_text(m))
 
     def _on_found(self, m: SniffedMedia) -> None:
         self.media.append(m)
         r = self.table.rowCount()
         self.table.insertRow(r)
-        for c, text in enumerate((tr(m.label), human_bytes(m.size) or "—", m.url)):
+        for c, text in enumerate((self._kind_text(m), human_bytes(m.size) or "—", m.url)):
             it = QTableWidgetItem(text)
             it.setToolTip(m.url)
             self.table.setItem(r, c, it)
@@ -127,6 +149,14 @@ class SnifferDialog(QDialog):
         m = self._selected()
         if not m:
             return
+        if self.drm:
+            answer = QMessageBox.question(
+                self, tr("Conteúdo protegido por DRM"),
+                tr("O player desta página reproduz o vídeo com proteção DRM ({d}). O fluxo é criptografado: o "
+                   "download vai falhar e o arquivo não pode ser convertido.\n\nEnviar para a fila mesmo assim?", d=self.drm),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+            if answer != QMessageBox.StandardButton.Yes:
+                return
         self._pending = m
         if self.worker.isRunning():
             self.status.setText(tr("Encerrando navegador para exportar os cookies da sessão…"))
