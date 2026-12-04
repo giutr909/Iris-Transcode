@@ -342,6 +342,12 @@ def ydl_options(opts: DownloadOptions, ffmpeg: Path | None) -> dict[str, Any]:
                         "sample_rate": opts.audio_sample_rate, "channels": opts.audio_channels})
     elif opts.container != "auto":
         o["merge_output_format"] = opts.container
+        if opts.container == "mp4":
+            # The "best" streams of many sites (YouTube) are VP9/AV1 + Opus: merged into .mp4 as-is they fail in
+            # video editors ("Error decoding full resolution media"). At the same resolution prefer H.264 + AAC,
+            # and convert whatever is still incompatible right after the merge (before subtitles / metadata / cover).
+            o["format_sort"] = ["res", "fps", "vcodec:h264", "acodec:aac"]
+            pps.append({"key": MP4_COMPAT_PP_KEY})
     if opts.subtitles:
         o.update(writesubtitles=True, writeautomaticsub=True, subtitleslangs=[s.strip() for s in opts.sub_langs.split(",") if s.strip()])
         if opts.embed_subs and not audio:
@@ -364,7 +370,7 @@ def analysis_options(opts: DownloadOptions, ffmpeg: Path | None) -> dict[str, An
     only drops a few duplicate rows from the format list.
     """
     o = ydl_options(opts, ffmpeg)
-    for k in ("writesubtitles", "writeautomaticsub", "subtitleslangs", "writethumbnail", "merge_output_format"):
+    for k in ("writesubtitles", "writeautomaticsub", "subtitleslangs", "writethumbnail", "merge_output_format", "format_sort"):
         o.pop(k, None)
     o.update(
         simulate=True, skip_download=True, extract_flat="in_playlist", lazy_playlist=True,
@@ -654,6 +660,96 @@ class AudioConvertPP(PostProcessor):  # type: ignore[misc,valid-type]
 
 
 # --------------------------------------------------------------------------- #
+# MP4 for video editors: H.264/HEVC video + AAC audio at a constant frame rate
+# --------------------------------------------------------------------------- #
+MP4_COMPAT_PP_KEY = "IrisMp4Compat"
+MP4_VIDEO_OK = frozenset({"h264", "hevc"})
+MP4_AUDIO_OK = frozenset({"aac"})
+_STANDARD_FPS = (24000 / 1001, 24.0, 25.0, 30000 / 1001, 30.0, 48.0, 50.0, 60000 / 1001, 60.0, 120.0)
+_STANDARD_FPS_ARG = {24000 / 1001: "24000/1001", 30000 / 1001: "30000/1001", 60000 / 1001: "60000/1001"}
+
+
+def standard_fps(fps: float) -> str:
+    """FFmpeg ``-r`` value: the broadcast rate closest to ``fps`` (within 1 %), else ``fps`` rounded."""
+    if fps <= 0:
+        return "30000/1001"
+    best = min(_STANDARD_FPS, key=lambda r: abs(r - fps))
+    if abs(best - fps) / best <= 0.01:
+        return _STANDARD_FPS_ARG.get(best, f"{best:g}")
+    return f"{round(fps, 3):g}"
+
+
+def mp4_compat_args(video_codec: str, audio_codec: str, has_audio: bool, fps: float,
+                    remux: bool = False) -> list[str] | None:
+    """FFmpeg arguments that make an editor-friendly MP4; ``None`` when nothing needs doing.
+
+    ``remux``: the input is not an MP4 yet (a single-file download yt-dlp did not merge), so it is rewritten even
+    when its codecs are already fine.
+    """
+    fix_video = video_codec not in MP4_VIDEO_OK
+    fix_audio = has_audio and audio_codec not in MP4_AUDIO_OK
+    if not (fix_video or fix_audio or remux):
+        return None
+    args = ["-map", "0:v:0", "-map", "0:a?", "-map_metadata", "0", "-map_chapters", "0"]
+    if fix_video:
+        # VP9 / AV1 / VP8 from the web: H.264 8-bit 4:2:0 at a constant frame rate (editors expect CFR)
+        args += ["-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
+                 "-profile:v", "high", "-fps_mode", "cfr", "-r", standard_fps(fps)]
+    else:
+        args += ["-c:v", "copy"]
+    args += ["-c:a", "aac", "-b:a", "320k"] if fix_audio else ["-c:a", "copy"]
+    return args + ["-movflags", "+faststart"]
+
+
+class Mp4CompatPP(PostProcessor):  # type: ignore[misc,valid-type]
+    """yt-dlp post-processor: converts the codecs a video editor cannot decode (VP9/AV1, Opus...) in an MP4."""
+    def __init__(self, downloader, ffmpeg: Path, job: Job | None, scale: tuple[float, float] = (0.0, 1.0)) -> None:  # noqa: ANN001
+        super().__init__(downloader)
+        self.ffmpeg, self.job, self.scale = ffmpeg, job, scale
+
+    def run(self, info: dict[str, Any]):  # noqa: ANN201
+        from .builder import BuildResult
+        from .converter import ConvertError, run_commands
+        from .ffmpeg import probe
+
+        src = Path(info["filepath"])
+        media = probe(src, self.ffmpeg)
+        if media is None or not media.has_video or media.is_image:
+            return [], info
+        out = src.with_suffix(".mp4")
+        args = mp4_compat_args(media.video_codec, media.audio_codec, media.has_audio, media.fps, remux=out != src)
+        if args is None:
+            return [], info
+        tmp = out.with_name(f"{out.stem}.iris-transcode-tmp.mp4")
+        cmd = [str(self.ffmpeg), "-hide_banner", "-nostdin", "-y", "-i", str(src), *args,
+               "-progress", "pipe:1", "-nostats", str(tmp)]
+        job, (lo, hi) = self.job, self.scale
+        video = media.video_codec not in MP4_VIDEO_OK
+        if job:
+            msg = tr("Convertendo para H.264 (compatível com editores)") if video else tr("Convertendo áudio ({f})", f="AAC")
+            job.update(progress=lo, message=msg, speed="", eta="")
+
+        def on_progress(frac: float, speed: str) -> None:
+            if job:
+                job.update(progress=lo + (hi - lo) * frac, speed=speed)
+
+        cancel = job.cancel_event if job else threading.Event()
+        try:
+            run_commands(BuildResult([cmd], tmp), float(info.get("duration") or media.duration or 0), on_progress,
+                         cancel, job.is_paused if job else None)
+        except ConvertError as exc:
+            last = str(exc).splitlines()[-1] if str(exc) else ""
+            raise DownloadError(tr("Falha ao converter para MP4 compatível: {e}", e=last)) from exc
+        os.replace(tmp, out)
+        info["filepath"], info["ext"] = str(out), "mp4"
+        if video:
+            info["vcodec"] = "avc1"
+        if media.has_audio and media.audio_codec not in MP4_AUDIO_OK:
+            info["acodec"] = "mp4a.40.2"
+        return ([str(src)] if out != src else []), info
+
+
+# --------------------------------------------------------------------------- #
 # Duplicate downloads: "Title.mp4", then "Title(2).mp4", "Title(3).mp4"...
 # --------------------------------------------------------------------------- #
 SUFFIX_FIELD = "%(iris_suffix|)s"  # output-template field filled by UniqueNamePP
@@ -870,7 +966,7 @@ def _download_ytdlp(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale:
             state["done"] += 1
 
     def pp_hook(d: dict[str, Any]) -> None:
-        if d["status"] == "started" and d.get("postprocessor") != AudioConvertPP.pp_key():
+        if d["status"] == "started" and d.get("postprocessor") not in (AudioConvertPP.pp_key(), Mp4CompatPP.pp_key()):
             job.update(message=tr("Processando ({p})", p=d.get("postprocessor", "")), speed="", eta="")
 
     o["progress_hooks"] = [hook]
@@ -894,6 +990,10 @@ def _download_ytdlp(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale:
                     if not ffmpeg:
                         raise DownloadFailure(tr("FFmpeg não encontrado — necessário para converter o áudio."))
                     pp = AudioConvertPP(ydl, ffmpeg, job, scale=(dl_hi, hi), **pp_def)
+                elif key == MP4_COMPAT_PP_KEY:
+                    if not ffmpeg:
+                        continue  # no FFmpeg: yt-dlp cannot merge either, the single-file fallback is used as-is
+                    pp = Mp4CompatPP(ydl, ffmpeg, job, scale=(lo, hi))
                 else:
                     pp = get_postprocessor(key)(ydl, **pp_def)
                 ydl.add_post_processor(pp, when=when)

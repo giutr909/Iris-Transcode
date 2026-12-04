@@ -43,7 +43,9 @@ Analyzing is optional: **Download** starts immediately (and cancels an analysis 
 real title once it is known.
 
 **Video mode** — *Quality* (144p to 8K or best available), *Container* (Automatic, MP4, MKV, WebM) and, after
-analyzing, *Specific format*.
+analyzing, *Specific format*. **MP4** is always H.264 (or HEVC) + AAC at a constant frame rate, ready for video
+editors: at the same resolution the site's H.264/AAC streams are preferred, and VP9/AV1/Opus are converted after the
+download when nothing else is offered.
 
 **Audio-only mode**
 

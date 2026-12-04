@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.3
+- Download → container **MP4**: videos no longer fail in video editors (*"Error decoding full resolution media"*
+  when rendering). The best streams of many sites are VP9 / AV1 video with Opus audio, which were copied into the
+  .mp4 unchanged and could not be decoded at full resolution by editing software. Now, at the same resolution,
+  H.264 + AAC streams are preferred; when only VP9 / AV1 / Opus exist (e.g. above 1080p), the file is converted
+  to H.264 + AAC at a constant frame rate right after the download. *Automatic*, MKV and WebM keep the original
+  codecs.
+
 ## 0.3.2
 - Download → *Find in browser*: streams found in the browser failed in the queue when the manifest was served
   from the site's own video server (e.g. news sites): the HLS / DASH stream was handed to the site's page
