@@ -154,6 +154,12 @@ A download/analysis failure; ``str()`` gives "[code] title / possible cause / te
 Everything chosen on the Download page for one link (quality, audio format, subtitles...).
 
 
+### class `Mp4CompatPP`
+
+yt-dlp post-processor: converts the codecs a video editor cannot decode (VP9/AV1, Opus...) in an MP4.
+
+- **`run(info: dict[str, Any])`** (método) — Run the PostProcessor.
+
 ### class `UniqueNamePP`
 
 Right before each download is named, pick a file name that does not overwrite an earlier download of the same video.
@@ -247,9 +253,20 @@ True when a link points to a playlist / album / set (or carries a ``list=`` para
 
 DRM system named by an HLS / DASH manifest (``Widevine``, ``PlayReady``, ``FairPlay``, ``DRM``) or ``""``.
 
+### `mp4_compat_args(video_codec: str, audio_codec: str, has_audio: bool, fps: float, remux: bool = False) -> list[str] | None`
+
+FFmpeg arguments that make an editor-friendly MP4; ``None`` when nothing needs doing.
+
+``remux``: the input is not an MP4 yet (a single-file download yt-dlp did not merge), so it is rewritten even
+when its codecs are already fine.
+
 ### `release_names(names: list[str]) -> None`
 
 Forget file names reserved by a finished download.
+
+### `standard_fps(fps: float) -> str`
+
+FFmpeg ``-r`` value: the broadcast rate closest to ``fps`` (within 1 %), else ``fps`` rounded.
 
 ### `stream_drm(url: str, ydl_opts: dict[str, Any] | None = None) -> str`
 
