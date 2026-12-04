@@ -1,0 +1,19 @@
+#!/bin/sh
+# Iris Transcode — after removal: refresh the desktop menu and icon caches.
+# User settings in ~/.config/Iris Transcode are left alone (they belong to each user).
+set -e
+
+case "$1" in
+    remove|purge)
+        if command -v update-desktop-database >/dev/null 2>&1; then
+            update-desktop-database -q /usr/share/applications || true
+        fi
+        if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+            gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+        fi
+        # files PyInstaller/Python may have created at run time
+        rm -rf /opt/iris-transcode 2>/dev/null || true
+        ;;
+esac
+
+exit 0
