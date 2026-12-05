@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Iris Transcode
+GenericName=Video Downloader & Converter
+GenericName[pt_BR]=Baixador e conversor de vídeo
+GenericName[es]=Descargador y conversor de vídeo
+Comment=Download and convert videos (yt-dlp + FFmpeg)
+Comment[pt_BR]=Baixe e converta vídeos (yt-dlp + FFmpeg)
+Comment[es]=Descargue y convierta vídeos (yt-dlp + FFmpeg)
+Exec=/opt/iris-transcode/IrisTranscode %U
+TryExec=/opt/iris-transcode/IrisTranscode
+Icon=iris-transcode
+Terminal=false
+StartupNotify=true
+StartupWMClass=IrisTranscode
+Categories=AudioVideo;Video;AudioVideoEditing;Qt;
+Keywords=video;audio;download;convert;transcode;ffmpeg;yt-dlp;hls;dash;mp4;
+Keywords[pt_BR]=vídeo;áudio;baixar;converter;transcodificar;ffmpeg;yt-dlp;hls;dash;mp4;
+Keywords[es]=vídeo;audio;descargar;convertir;transcodificar;ffmpeg;yt-dlp;hls;dash;mp4;
