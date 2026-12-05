@@ -15,6 +15,10 @@
 > **O Iris Transcode não é capaz de quebrar nem burlar DRM.** Ele não tem nenhum código de descriptografia. Quando
 > um vídeo é protegido por DRM (reprodução criptografada), o app avisa e não faz o download.
 
+> **Agora no Linux.** Saiu a primeira versão para Linux, a **0.1.0**, para **Ubuntu 22.04+ e Debian 12+** (64 bits) e
+> derivados: instalador `.deb` e `.tar.gz` portátil. Ela tem os mesmos recursos e a mesma interface da versão
+> Windows x64 0.3.3. Veja [Edição Linux](#edição-linux) abaixo.
+
 ## Capturas de tela
 
 | Modo claro (padrão) | Modo escuro |
@@ -52,8 +56,10 @@ O que o seu FFmpeg não consegue codificar aparece desabilitado. A matriz comple
 |---|---|---|
 | [`x64/`](x64) | Windows 10/11 64 bits (PySide6 / Qt 6) | ✅ Versão atual |
 | [`x86/`](x86) | Windows 8.1+ 32 e 64 bits (PyQt5 / Qt 5.15) | Versão final **0.3.2** — não é mais atualizada |
+| [`linux/`](linux) | Ubuntu 22.04+ / Debian 12+ 64 bits (PySide6 / Qt 6) | ✅ Versão atual **0.1.0** (numeração própria) |
 
-As duas edições são cópias independentes: o trabalho em `x86/` nunca altera o app x64 já lançado.
+As edições são cópias independentes: o trabalho em uma nunca altera as outras. A edição Linux foi portada do código
+Windows x64 0.3.3 e tem numeração própria, começando em 0.1.0 ([changelog do Linux](linux/CHANGELOG.md)).
 
 > **A edição 32 bits / legacy não será mais atualizada.** A versão **0.3.2** é a última e a mais estável dela e
 > continua disponível em [Releases](https://github.com/giutr909/Iris-Transcode/releases). Novidades e correções
@@ -63,7 +69,7 @@ As duas edições são cópias independentes: o trabalho em `x86/` nunca altera 
 
 | | Instalador (`…-setup.exe`) | Portátil (`…-windows-x64.zip`) | Rodar pelo código / compilar |
 |---|---|---|---|
-| **Sistema** | Windows 10 ou 11, 64 bits (x64) | Windows 10 ou 11, 64 bits (x64) | Windows 10/11 x64 (testado); Linux e macOS experimentais |
+| **Sistema** | Windows 10 ou 11, 64 bits (x64) | Windows 10 ou 11, 64 bits (x64) | Windows 10/11 x64 (testado); macOS experimental (no Linux, use a [edição Linux](#edição-linux)) |
 | **Administrador** | Não precisa (instala por usuário) | Não precisa | Não precisa |
 | **Espaço em disco** | 4 GB livres | 4 GB livres | 4 GB livres |
 | **Processador** | 64 bits, 4 núcleos / 8 threads (ex.: AMD Ryzen 5 3400G ou Intel Core i3-10100) | Idem | Idem |
@@ -87,10 +93,21 @@ Opcional, em todos os casos: um **navegador baseado em Chromium** instalado (os 
 | **Python / FFmpeg** | Embutidos (o Deno não; veja [Compatibilidade](#compatibilidade)) |
 | **Compilar** | Python 3.11 32 bits — veja [x86/README.md](x86/README.md) |
 
+**Edição Linux (`iris-transcode_<versão>_amd64.deb` / `…-linux-x64.tar.gz`):**
+
+| | Instalador `.deb` | `.tar.gz` portátil |
+|---|---|---|
+| **Sistema** | Ubuntu 22.04+, Debian 12+ e derivados, 64 bits (amd64) | Qualquer distribuição 64 bits com glibc 2.35 ou mais nova |
+| **Desktop** | Sessão X11 ou Wayland | Idem |
+| **Administrador** | Precisa para instalar (`sudo apt install`) | Não precisa |
+| **Disco / processador / RAM** | Iguais aos da edição x64 | Idem |
+| **Python / FFmpeg / Deno** | Embutidos | Embutidos |
+| **Compilar** | Python ≥ 3.11, ou Docker em qualquer sistema — veja [linux/README.md](linux/README.md) | Idem |
+
 ## Compatibilidade
 
-Existem duas edições. A **edição x64** é a principal; a **edição 32 bits / legacy** existe para PCs mais antigos e tem
-estas limitações em relação a ela:
+Existem duas edições para Windows. A **edição x64** é a principal; a **edição 32 bits / legacy** existe para PCs mais
+antigos e tem estas limitações em relação a ela:
 
 | | Edição x64 | Edição 32 bits / legacy |
 |---|---|---|
@@ -105,6 +122,9 @@ estas limitações em relação a ela:
 
 A edição legacy fica na versão **0.3.2** e não vai receber novidades nem correções; as limitações acima são definitivas.
 
+A **edição Linux** tem os mesmos recursos da edição x64, incluindo a busca no navegador, SVT-AV1, VVC e Deno. A
+integração com o sistema está descrita em [Edição Linux](#edição-linux).
+
 ## Download (executável pronto)
 
 Baixe em [Releases](https://github.com/giutr909/Iris-Transcode/releases) — não precisa instalar Python; o FFmpeg e o Deno já vêm embutidos.
@@ -113,14 +133,35 @@ Baixe em [Releases](https://github.com/giutr909/Iris-Transcode/releases) — nã
 |---|---|---|
 | Windows 10/11 (x64) | ✅ Disponível e testado | `IrisTranscode-<versão>-windows-x64-setup.exe` (instalador, sem admin) ou `…-windows-x64.zip` (portátil: extraia e rode `IrisTranscode.exe`) |
 | Windows 8.1/10 (32 bits, x86) | ✅ Disponível — versão final 0.3.2, não é mais atualizada; [tem limitações](#compatibilidade) | `IrisTranscode-0.3.2-windows-legacy-x86-setup.exe` (instala como *Iris Transcode Legacy*, ao lado da edição x64) ou `…-windows-legacy-x86.zip` |
-| Linux (x64) | 🚧 O trabalho na versão para Linux está começando agora | — |
+| Linux (x64) | ✅ Disponível — versão 0.1.0, testada em Ubuntu 22.04 / 24.04 e Debian 12 / 13 | `iris-transcode_0.1.0_amd64.deb` (instalador) ou `IrisTranscode-0.1.0-linux-x64.tar.gz` (portátil) — veja [Edição Linux](#edição-linux) |
 | macOS (ARM) | 🚧 Ainda não lançado | — |
 
 > No Windows, o SmartScreen pode avisar "editor desconhecido" porque o executável não é assinado digitalmente: clique em **Mais informações → Executar assim mesmo**.
 
-**Linux e macOS:** o código é multiplataforma (a CI roda os testes em Ubuntu, Windows e macOS) e o script de build já
-tem alvos `.deb` / `.tar.gz` / `.dmg`, mas nenhum executável para esses sistemas foi publicado nem testado ainda. Por
-enquanto, rode a partir do código (abaixo). Ajuda com testes é bem-vinda — veja [CONTRIBUTING.md](CONTRIBUTING.md).
+**macOS:** o código é multiplataforma (a CI roda os testes em Ubuntu, Windows e macOS) e o script de build já tem o
+alvo `.dmg`, mas nenhum executável para macOS foi publicado nem testado ainda. Por enquanto, rode a partir do código
+(abaixo). Ajuda com testes é bem-vinda — veja [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Edição Linux
+
+```bash
+sudo apt install ./iris-transcode_0.1.0_amd64.deb   # Ubuntu / Debian (ou dois cliques no arquivo)
+iris-transcode                                      # ou abra "Iris Transcode" no menu de aplicativos
+sudo apt remove iris-transcode                      # desinstalar (as configurações em ~/.config/Iris Transcode são mantidas)
+```
+
+- **Portátil:** extraia o `.tar.gz`, execute `IrisTranscode/IrisTranscode` e, se quiser, rode
+  `IrisTranscode/install-portable.sh` para criar uma entrada no menu do seu usuário (sem root).
+- FFmpeg, FFprobe e Deno vêm embutidos. A *busca no navegador* usa um navegador baseado em Chromium já instalado
+  (pacote da distribuição ou snap).
+- Funciona em X11 e Wayland. A bandeja do sistema é usada quando o desktop oferece uma. Os cookies do navegador são
+  lidos pelo chaveiro do desktop.
+- As configurações ficam em `~/.config/Iris Transcode`. As configurações de uma instalação antiga do OpenDL são
+  copiadas na primeira abertura.
+- Confira o download com `sha256sum -c SHA256SUMS-0.1.0-linux-x64.txt`.
+
+Como compilar, testar em distribuições limpas e o que muda em relação ao código Windows estão em
+[linux/README.md](linux/README.md) e [linux/docs/ARCHITECTURE.md](linux/docs/ARCHITECTURE.md).
 
 ### Gerar o executável
 
@@ -130,11 +171,12 @@ pip install -e . "pyinstaller>=6" pillow
 python scripts/build.py          # resultado em ./release
 ```
 
-O script baixa FFmpeg (build GPL completo do BtbN) e Deno com verificação SHA-256, roda o PyInstaller ([x64/packaging/iris-transcode.spec](x64/packaging/iris-transcode.spec)), testa o executável (`IrisTranscode --self-test`) e empacota para o sistema atual: instalador Inno Setup + zip no Windows (o único alvo testado até agora). Os alvos `.deb` + `.tar.gz` (Linux) e `.dmg` (macOS) existem, mas são **experimentais e não testados**; no macOS o FFmpeg não é baixado — use `--ffmpeg-dir` ou o app usará o `ffmpeg` do Homebrew. Cada sistema precisa ser compilado nele mesmo — o workflow [release.yml](.github/workflows/release.yml) roda o build nos três ao publicar uma tag `v*` (ou manualmente em *Actions → Release → Run workflow*).
+O script baixa FFmpeg (build GPL completo do BtbN) e Deno com verificação SHA-256, roda o PyInstaller ([x64/packaging/iris-transcode.spec](x64/packaging/iris-transcode.spec)), testa o executável (`IrisTranscode --self-test`) e empacota para o sistema atual: instalador Inno Setup + zip no Windows (o único alvo testado até agora). Os alvos `.deb` + `.tar.gz` (Linux) e `.dmg` (macOS) deste script existem, mas são **experimentais e não testados**; os pacotes Linux publicados são gerados a partir de [`linux/`](linux) (`python linux/scripts/docker_build.py`); no macOS o FFmpeg não é baixado — use `--ffmpeg-dir` ou o app usará o `ffmpeg` do Homebrew. Cada sistema precisa ser compilado nele mesmo — o workflow [release.yml](.github/workflows/release.yml) roda o build nos três ao publicar uma tag `v*` (ou manualmente em *Actions → Release → Run workflow*).
 
 ## Instalação a partir do código
 
-Por enquanto, esta é a forma de usar o Iris Transcode no Linux e no macOS.
+Por enquanto, esta é a forma de usar o Iris Transcode no macOS. No Linux, instale a [edição Linux](#edição-linux) ou
+rode pelo código dentro de [`linux/`](linux) (veja [linux/README.md](linux/README.md)).
 
 Requisitos: Python ≥ 3.10 e FFmpeg (no `PATH` ou em `x64/bin`). Linux: `sudo apt install ffmpeg` (ou o pacote da sua distro); macOS: `brew install ffmpeg`.
 
