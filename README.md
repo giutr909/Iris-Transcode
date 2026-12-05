@@ -15,9 +15,13 @@
 > **Iris Transcode cannot break or bypass DRM.** It has no decryption code of any kind. When a video is protected
 > by DRM (encrypted playback), the app tells you so and does not download it.
 
-> **Now on Linux.** The first Linux release, **0.1.0**, is out for **Ubuntu 22.04+ and Debian 12+** (64-bit) and
-> their derivatives: a `.deb` installer plus a portable `.tar.gz`. It has the same features and interface as the
-> Windows x64 0.3.3 release. See [Linux edition](#linux-edition) below.
+> **Version 1.0.0: GPU encoding.** Settings → *Rendering* chooses where video is encoded: **Automatic**, **GPU**
+> (graphics card, several times faster) or **CPU**. Only the GPU encoders that really work on your computer are
+> offered, the GPU never lowers the requested quality, and a task is redone on the CPU if the GPU fails. Windows x64
+> and Linux now share one version number. See the [CHANGELOG](CHANGELOG.md).
+
+> **Also on Linux** — **Ubuntu 22.04+ and Debian 12+** (64-bit) and their derivatives: a `.deb` installer plus a
+> portable `.tar.gz`, with the same features and interface as Windows x64. See [Linux edition](#linux-edition) below.
 
 ## Screenshots
 
@@ -45,6 +49,7 @@ Version 0.3.0, interface in Portuguese (English and Spanish are also available i
 - Images / sequences: JPEG, JPEG XL, PNG, WebP, TIFF, BMP, DPX, OpenEXR, TGA — single frame or full sequence.
 - Resolutions: 144p … 4K UHD … **8K UHD**, DCI 2K/4K/8K, custom; fit/crop/stretch.
 - Rate control: CRF/CQ, CBR, VBR, **2-pass**, lossless; speed presets; bitrate with automatic suggestion.
+- **GPU encoding** (H.264, HEVC, AV1) with Automatic / GPU / CPU modes, detected per computer, with automatic CPU fallback.
 - Chroma **4:2:0 / 4:2:2 / 4:4:4 / 4:4:4:4 (alpha)**, bit depth **8 / 10 / 12 / 16 / 32-bit float**, **alpha channel**.
 - Scan type: **progressive** or **interlaced (TFF / BFF)** — e.g. 1080i50 in H.264, ProRes, XDCAM, XAVC, AVC-Intra, MPEG-2 and DV; interlaced sources are **deinterlaced** automatically (bwdif) for progressive output. Codecs without interlaced support (HEVC, AV1, VP9, DNxHR…) show the option greyed out.
 - Colour: **Rec.709, Rec.2020, DCI-P3, sRGB**, Limited/Full range, **HDR → SDR tone mapping** (Hable, Mobius, Reinhard…).
@@ -58,10 +63,10 @@ Options your FFmpeg build can't encode are greyed out automatically. The full ma
 |---|---|---|
 | [`x64/`](x64) | Windows 10/11 64-bit (PySide6 / Qt 6) | ✅ Current release |
 | [`x86/`](x86) | Windows 8.1+ 32-bit and 64-bit (PyQt5 / Qt 5.15) | Final version **0.3.2** — no longer updated |
-| [`linux/`](linux) | Ubuntu 22.04+ / Debian 12+ 64-bit (PySide6 / Qt 6) | ✅ Current release **0.1.0** (own version line) |
+| [`linux/`](linux) | Ubuntu 22.04+ / Debian 12+ 64-bit (PySide6 / Qt 6) | ✅ Current release |
 
 The editions are independent copies, so work on one never changes the others. The Linux edition was ported from the
-Windows x64 0.3.3 code and has its own version numbers, starting at 0.1.0 ([Linux changelog](linux/CHANGELOG.md)).
+Windows x64 code; since **1.0.0** the x64 and Linux editions share one version number ([Linux changelog](linux/CHANGELOG.md)).
 
 > **The 32-bit / legacy edition is no longer updated.** Version **0.3.2** is its final and most stable release and
 > stays available in [Releases](https://github.com/giutr909/Iris-Transcode/releases). New features and fixes go only
@@ -76,6 +81,7 @@ Windows x64 0.3.3 code and has its own version numbers, starting at 0.1.0 ([Linu
 | **Disk space** | 4 GB free | 4 GB free | 4 GB free |
 | **CPU** | 64-bit, 4 cores / 8 threads (e.g. AMD Ryzen 5 3400G or Intel Core i3-10100) | Same | Same |
 | **RAM** | 8 GB | 8 GB | 8 GB |
+| **GPU (optional)** | A graphics card with a hardware video encoder and an up-to-date driver, for faster encoding (Settings → Rendering) | Same | Same |
 | **Python** | Not needed (bundled) | Not needed (bundled) | Python ≥ 3.10, 64-bit, with `pip` |
 | **FFmpeg / Deno** | Bundled | Bundled | Downloaded by `scripts/build.py` (or FFmpeg on `PATH` / in `./bin` to just run) |
 | **Extra tools** | — | — | `pip install -e . "pyinstaller>=6" pillow`; [Inno Setup 6](https://jrsoftware.org/isinfo.php) only to generate the `setup.exe` (without it you get just the zip) |
@@ -135,7 +141,7 @@ Grab a build from [Releases](https://github.com/giutr909/Iris-Transcode/releases
 |---|---|---|
 | Windows 10/11 (x64) | ✅ Available, tested | `IrisTranscode-<ver>-windows-x64-setup.exe` (installer, no admin) or `…-windows-x64.zip` (portable: extract and run `IrisTranscode.exe`) |
 | Windows 8.1/10 (32-bit, x86) | ✅ Available — final version 0.3.2, no longer updated; [has limitations](#compatibility) | `IrisTranscode-0.3.2-windows-legacy-x86-setup.exe` (installs as *Iris Transcode Legacy*, next to the x64 edition) or `…-windows-legacy-x86.zip` |
-| Linux (x64) | ✅ Available — version 0.1.0, tested on Ubuntu 22.04 / 24.04 and Debian 12 / 13 | `iris-transcode_0.1.0_amd64.deb` (installer) or `IrisTranscode-0.1.0-linux-x64.tar.gz` (portable) — see [Linux edition](#linux-edition) |
+| Linux (x64) | ✅ Available — version 1.0.0, tested on Ubuntu 22.04 / 24.04 and Debian 12 / 13 | `iris-transcode_1.0.0_amd64.deb` (installer) or `IrisTranscode-1.0.0-linux-x64.tar.gz` (portable) — see [Linux edition](#linux-edition) |
 | macOS (ARM) | 🚧 Not released yet | — |
 
 > Windows SmartScreen may warn about an "unknown publisher" because the executable isn't code-signed: click **More info → Run anyway**.
@@ -147,7 +153,7 @@ source (below). Help testing is welcome — see [CONTRIBUTING.md](CONTRIBUTING.m
 ### Linux edition
 
 ```bash
-sudo apt install ./iris-transcode_0.1.0_amd64.deb   # Ubuntu / Debian (or double-click the file)
+sudo apt install ./iris-transcode_1.0.0_amd64.deb   # Ubuntu / Debian (or double-click the file)
 iris-transcode                                      # or open "Iris Transcode" from the applications menu
 sudo apt remove iris-transcode                      # uninstall (settings in ~/.config/Iris Transcode are kept)
 ```
@@ -159,7 +165,7 @@ sudo apt remove iris-transcode                      # uninstall (settings in ~/.
 - Works on X11 and Wayland. The system tray is used where the desktop provides one. Browser cookies are read through
   the desktop keyring.
 - Settings live in `~/.config/Iris Transcode`. Settings from an old OpenDL install are copied on first launch.
-- Verify the download with `sha256sum -c SHA256SUMS-0.1.0-linux-x64.txt`.
+- Verify the download with `sha256sum -c SHA256SUMS-1.0.0-linux-x64.txt`.
 
 Building, testing on clean distributions and the differences from the Windows code are covered in
 [linux/README.md](linux/README.md) and [linux/docs/ARCHITECTURE.md](linux/docs/ARCHITECTURE.md).
