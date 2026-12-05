@@ -1,0 +1,6 @@
+# Same runtime dependencies as pyproject.toml, plus the build tools.
+PySide6-Essentials>=6.6
+yt-dlp[default]>=2025.1.1
+playwright>=1.40
+secretstorage>=3.3
+pyinstaller>=6

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata: lets software centres (GNOME Software, KDE Discover) show the app. -->
+<component type="desktop-application">
+  <id>io.github.iristranscode.IrisTranscode</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Iris Transcode</name>
+  <summary>Download and convert videos</summary>
+  <summary xml:lang="pt-BR">Baixe e converta vídeos</summary>
+  <summary xml:lang="es">Descargue y convierta vídeos</summary>
+  <description>
+    <p>
+      Iris Transcode downloads videos and audio from social media and video sites, HLS/DASH streams and
+      direct links, and converts files to editing and delivery formats: intermediate codecs for editing,
+      H.264/H.265, AV1, VP9, image sequences and audio-only files.
+    </p>
+    <p xml:lang="pt-BR">
+      O Iris Transcode baixa vídeos e áudios de redes sociais e sites de vídeo, streams HLS/DASH e links
+      diretos, e converte arquivos para formatos de edição e entrega: codecs intermediários de edição,
+      H.264/H.265, AV1, VP9, sequências de imagens e arquivos só de áudio.
+    </p>
+    <p>FFmpeg and a JavaScript runtime are bundled, so nothing else is needed.</p>
+    <p xml:lang="pt-BR">O FFmpeg e um runtime JavaScript vêm embutidos: não é preciso instalar mais nada.</p>
+  </description>
+  <launchable type="desktop-id">iris-transcode.desktop</launchable>
+  <provides>
+    <binary>iris-transcode</binary>
+  </provides>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Video</category>
+  </categories>
+  <url type="homepage">https://github.com/giutr909/Iris-Transcode</url>
+  <url type="bugtracker">https://github.com/giutr909/Iris-Transcode/issues</url>
+  <developer id="io.github.iristranscode">
+    <name>Iris Transcode contributors</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="2026-12-04"/>
+  </releases>
+</component>

@@ -1,0 +1,5 @@
+# Linux edition: always LF, also when checked out on Windows (core.autocrlf=true would turn the
+# maintainer scripts and .desktop files into CRLF, which dpkg and /bin/sh reject).
+* text=auto eol=lf
+*.png binary
+*.ttf binary
