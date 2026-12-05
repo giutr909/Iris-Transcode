@@ -693,6 +693,62 @@ _ENTRIES: tuple[tuple[str, str, str], ...] = (
      "or choose another browser in Settings.",
      "No se pudo abrir el navegador '{b}'. Cierre sus ventanas abiertas por Iris Transcode "
      "o elija otro navegador en Configuración."),
+    # --- render (GPU / CPU) ------------------------------------------------------
+    ("RENDERIZAÇÃO", "RENDERING", "RENDERIZADO"),
+    ("Automático (recomendado)", "Automatic (recommended)", "Automático (recomendado)"),
+    ("GPU (placa de vídeo)", "GPU (graphics card)", "GPU (tarjeta gráfica)"),
+    ("CPU (processador)", "CPU (processor)", "CPU (procesador)"),
+    ("Codificar vídeo com", "Encode video with", "Codificar video con"),
+    ("Codificador de GPU", "GPU encoder", "Codificador de GPU"),
+    ("Melhor disponível", "Best available", "El mejor disponible"),
+    ("Detectar novamente", "Detect again", "Detectar de nuevo"),
+    ("Testa de novo os codificadores de GPU (use após instalar ou atualizar o driver de vídeo)",
+     "Tests the GPU encoders again (use it after installing or updating the graphics driver)",
+     "Vuelve a probar los codificadores de GPU (úselo tras instalar o actualizar el controlador de video)"),
+    ("Qual codificador de GPU usar quando houver mais de um (ex.: placa integrada e dedicada)",
+     "Which GPU encoder to use when there is more than one (e.g. integrated and dedicated graphics)",
+     "Qué codificador de GPU usar cuando hay más de uno (p. ej., gráfica integrada y dedicada)"),
+    ("Nenhum codificador de GPU funcional foi detectado", "No working GPU encoder was detected",
+     "No se detectó ningún codificador de GPU funcional"),
+    ("FFmpeg não encontrado: não é possível detectar a GPU.", "FFmpeg not found: the GPU cannot be detected.",
+     "FFmpeg no encontrado: no es posible detectar la GPU."),
+    ("Detectando os codificadores de GPU deste computador…", "Detecting this computer's GPU encoders…",
+     "Detectando los codificadores de GPU de este equipo…"),
+    ("Placa de vídeo: {g}", "Graphics card: {g}", "Tarjeta gráfica: {g}"),
+    ("não identificada", "not identified", "no identificada"),
+    ("Codificadores de GPU funcionando: {e}", "Working GPU encoders: {e}", "Codificadores de GPU que funcionan: {e}"),
+    ("Nenhum codificador de GPU funcionou neste computador; o vídeo será codificado na CPU.",
+     "No GPU encoder worked on this computer; video will be encoded on the CPU.",
+     "Ningún codificador de GPU funcionó en este equipo; el video se codificará en la CPU."),
+    ("Usa a GPU quando ela gera exatamente o formato pedido (H.264, HEVC ou AV1 em 4:2:0) e a CPU nos demais "
+     "casos e nas velocidades “Lento” e “Muito lento”. Se a GPU falhar, a tarefa é refeita na CPU.",
+     "Uses the GPU when it produces exactly the requested format (H.264, HEVC or AV1 in 4:2:0) and the CPU in other "
+     "cases and at the “Slow” and “Very slow” speeds. If the GPU fails, the task is redone on the CPU.",
+     "Usa la GPU cuando genera exactamente el formato pedido (H.264, HEVC o AV1 en 4:2:0) y la CPU en los demás "
+     "casos y en las velocidades “Lento” y “Muy lento”. Si la GPU falla, la tarea se rehace en la CPU."),
+    ("Usa a GPU sempre que possível, em qualquer velocidade. O que a GPU não codifica (4:2:2, 4:4:4, alfa, sem "
+     "perdas, 2 passagens, entrelaçado, ProRes, DNxHR…) continua na CPU, com aviso.",
+     "Uses the GPU whenever possible, at any speed. What the GPU cannot encode (4:2:2, 4:4:4, alpha, lossless, "
+     "2-pass, interlaced, ProRes, DNxHR…) stays on the CPU, with a warning.",
+     "Usa la GPU siempre que sea posible, en cualquier velocidad. Lo que la GPU no codifica (4:2:2, 4:4:4, alfa, sin "
+     "pérdidas, 2 pasadas, entrelazado, ProRes, DNxHR…) sigue en la CPU, con aviso."),
+    ("Tudo é codificado no processador: máxima compatibilidade e compressão, porém mais lento.",
+     "Everything is encoded on the processor: maximum compatibility and compression, but slower.",
+     "Todo se codifica en el procesador: máxima compatibilidad y compresión, pero más lento."),
+    ("Nenhum codificador de GPU funcional foi detectado; usando a CPU.", "No working GPU encoder was detected; using the CPU.",
+     "No se detectó ningún codificador de GPU funcional; usando la CPU."),
+    ("A GPU deste computador não codifica {c}; usando a CPU.", "This computer's GPU cannot encode {c}; using the CPU.",
+     "La GPU de este equipo no codifica {c}; usando la CPU."),
+    ("A GPU deste computador não codifica {c} {d}-bit; usando a CPU.", "This computer's GPU cannot encode {c} {d}-bit; using the CPU.",
+     "La GPU de este equipo no codifica {c} {d} bits; usando la CPU."),
+    ("A GPU não faz o modo “{m}”; usando a CPU.", "The GPU has no “{m}” mode; using the CPU.", "La GPU no tiene el modo “{m}”; usando la CPU."),
+    ("A GPU codifica apenas 4:2:0 sem alfa; usando a CPU para manter {x}.",
+     "The GPU only encodes 4:2:0 without alpha; using the CPU to keep {x}.",
+     "La GPU solo codifica 4:2:0 sin alfa; usando la CPU para mantener {x}."),
+    ("Saída entrelaçada é codificada na CPU.", "Interlaced output is encoded on the CPU.", "La salida entrelazada se codifica en la CPU."),
+    ("2 passagens", "2-pass", "2 pasadas"),
+    ("sem perdas", "lossless", "sin pérdidas"),
+    ("a GPU falhou; refazendo na CPU", "the GPU failed; redoing on the CPU", "la GPU falló; rehaciendo en la CPU"),
 )
 
 TABLES: dict[str, dict[str, str]] = {

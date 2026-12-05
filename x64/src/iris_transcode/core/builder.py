@@ -13,7 +13,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..i18n import tr
+from . import hwaccel
 from .ffmpeg import Capabilities, MediaInfo
+from .hwaccel import HwChoice, RenderPolicy
 from .pixfmt import resolve_pix_fmt
 from .presets import (
     AUDIO_CODECS,
@@ -69,6 +71,9 @@ class BuildResult:
     warnings: list[str] = field(default_factory=list)
     # Directory to create before running (image sequences).
     make_dir: Path | None = None
+    # GPU encode: what ran it (for the queue) and the same job on the CPU, used if the GPU fails at run time.
+    gpu: HwChoice | None = None
+    fallback: BuildResult | None = None
 
 
 # --------------------------------------------------------------------------- #
@@ -521,11 +526,54 @@ def _raw_choice(
     return "rawvideo", {"420": "yuv420p", "422": "yuv422p"}[chroma] if container_key == "mkv" else "yuv422p"
 
 
+_GPU_WHY = {
+    "nogpu": "Nenhum codificador de GPU funcional foi detectado; usando a CPU.",
+    "codec": "A GPU deste computador não codifica {c}; usando a CPU.",
+    "depth": "A GPU deste computador não codifica {c} {d}-bit; usando a CPU.",
+    "mode": "A GPU não faz o modo “{m}”; usando a CPU.",
+    "chroma": "A GPU codifica apenas 4:2:0 sem alfa; usando a CPU para manter {x}.",
+    "interlaced": "Saída entrelaçada é codificada na CPU.",
+}
+_MODE_LABELS = {"2pass": "2 passagens", "lossless": "sem perdas"}
+
+
+def gpu_choice(
+    s: ConvertSettings, render: RenderPolicy | None, codec: VideoCodec, mode: str, chroma: str, depth: int,
+    model: str, alpha: bool, interlaced: bool, warnings: list[str],
+) -> HwChoice | None:
+    """GPU encoder for this encode, or ``None`` for the CPU.
+
+    The GPU is used only when it produces exactly what was asked (4:2:0, no alpha, progressive, a bit depth the
+    GPU really encodes, constant quality or bitrate): it never silently lowers the output. In “GPU” mode the reason
+    for falling back to the CPU is reported as a warning.
+    """
+    if render is None or render.mode == "cpu" or codec.key not in hwaccel.GPU_CODECS:
+        return None
+    why, extra = "", {}
+    if mode not in ("crf", "vbr", "cbr"):
+        why, extra = "mode", {"m": tr(_MODE_LABELS.get(mode, mode))}
+    elif chroma != "420" or model != "yuv" or alpha:
+        why, extra = "chroma", {"x": "alfa" if alpha else "RGB" if model != "yuv" else f"{chroma[0]}:{chroma[1]}:{chroma[2]}"}
+    elif interlaced:
+        why = "interlaced"
+    else:
+        choice, why = render.choose(codec.key, depth, s.speed)
+        if choice:
+            return choice
+    if why and render.mode == "gpu":
+        warnings.append(tr(_GPU_WHY[why], c=codec.label, d=depth, **extra))
+    return None
+
+
 def _video_args(
     s: ConvertSettings, info: MediaInfo | None, caps: Capabilities | None, container_key: str,
-    ext: str, warnings: list[str],
+    ext: str, warnings: list[str], render: RenderPolicy | None = None, pre: list[str] | None = None,
 ) -> tuple[list[str], list[str], str | None]:
-    """Return (args for pass 2 / single pass, extra args for pass 1 only, encoder name)."""
+    """Return (args for pass 2 / single pass, extra args for pass 1 only, encoder name).
+
+    With a :class:`RenderPolicy` the video may go to a GPU encoder; its global options (VA-API device) are
+    appended to ``pre``, to be placed before ``-i``.
+    """
     if s.video_codec == "none":
         return ["-vn"], [], None
     if s.video_codec == "copy":
@@ -556,7 +604,13 @@ def _video_args(
     if use_alpha and model == "yuv":
         chroma = "444" if "444" in chromas else chroma
 
-    if codec.key == "uncompressed":
+    scan = scan_plan(s, info, codec, opt, warnings)
+    gpu = gpu_choice(s, render, codec, mode, chroma, depth, model, use_alpha, scan.interlaced, warnings)
+    if gpu:
+        enc, pix = gpu.encoder, hwaccel.pix_fmt(depth)
+        if pre is not None:
+            pre += hwaccel.pre_input_args(gpu)
+    elif codec.key == "uncompressed":
         enc, pix = _raw_choice(container_key, model, chroma, depth, use_alpha, caps, warnings)
     elif opt and opt.pix_fmt:
         pix = opt.pix_fmt
@@ -564,11 +618,12 @@ def _video_args(
         pix = codec.fixed_pix[1 if use_alpha else 0]
     else:
         pix = resolve_pix_fmt(model, chroma, depth, use_alpha, _supported_pix(caps, enc))
-    is_rgb = not pix.startswith(("yuv", "ya")) and not pix.startswith("yuvj")
+    is_rgb = not pix.startswith(("yuv", "ya", "nv12", "p010"))
 
-    scan = scan_plan(s, info, codec, opt, warnings)
     standard_rate = container_key == "mxf" or enc in STANDARD_FPS_ENCODERS
     vf, tags = _video_filters(s, info, pix, opt, codec, caps, warnings, is_rgb, scan, standard_rate)
+    if gpu:
+        vf += hwaccel.filter_tail(gpu)
     args: list[str] = ["-c:v", enc]
     if opt:
         args += list(opt.args)
@@ -598,15 +653,18 @@ def _video_args(
             quality = max(codec.quality.minimum, min(codec.quality.maximum, quality))
         explicit_br = s.bitrate_kbps > 0
         profile_sets_rate = bool(opt and "-b:v" in opt.args)
-        if mode in ("vbr", "cbr", "2pass") and not (profile_sets_rate and not explicit_br):
+        if gpu:
+            kbps = s.bitrate_kbps if explicit_br else suggest_bitrate_kbps(codec.key, target_height(s, info), info.fps if info and info.fps else 30)
+            args += [*gpu.family.extra, *hwaccel.rate_args(gpu, mode, quality, kbps), *hwaccel.speed_args(gpu, s.speed)]
+        elif mode in ("vbr", "cbr", "2pass") and not (profile_sets_rate and not explicit_br):
             kbps = s.bitrate_kbps if explicit_br else suggest_bitrate_kbps(codec.key, target_height(s, info), info.fps if info and info.fps else 30)
             args += _rate_args(enc, mode, quality, kbps)
         elif mode in ("crf", "lossless"):
             args += _rate_args(enc, mode, quality, 0)
-        if codec.speed:
+        if codec.speed and not gpu:
             args += _speed_args(enc, s.speed)
 
-    if enc == "libx265" and container_key in ("mp4", "mov"):
+    if codec.key == "hevc" and container_key in ("mp4", "mov"):
         args += ["-tag:v", "hvc1"]
     if enc in ("libvpx", "libvpx-vp9") and use_alpha:
         args += ["-auto-alt-ref", "0"]
@@ -697,8 +755,8 @@ def _audio_args(s: ConvertSettings, caps: Capabilities | None, container_key: st
 # --------------------------------------------------------------------------- #
 
 
-def _base_cmd(ffmpeg: str, src: Path, s: ConvertSettings) -> list[str]:
-    cmd = [ffmpeg, "-hide_banner", "-y", "-nostdin", "-progress", "pipe:1", "-nostats"]
+def _base_cmd(ffmpeg: str, src: Path, s: ConvertSettings, pre: list[str] | None = None) -> list[str]:
+    cmd = [ffmpeg, "-hide_banner", "-y", "-nostdin", "-progress", "pipe:1", "-nostats", *(pre or [])]
     start, end = s.trim_start.strip(), s.trim_end.strip()
     if start:
         cmd += ["-ss", start]
@@ -734,28 +792,33 @@ def parse_time(text: str) -> float | None:
 def build_convert(
     src: Path, out_dir: Path, s: ConvertSettings, info: MediaInfo | None = None,
     caps: Capabilities | None = None, ffmpeg: str = "ffmpeg", passlog: str | None = None,
+    render: RenderPolicy | None = None,
 ) -> BuildResult:
     """Translate :class:`ConvertSettings` into FFmpeg command(s) for ``src`` → ``out_dir``.
 
+    ``render`` (GPU / CPU / automatic, from Settings) may send the video to a GPU encoder; ``None`` = CPU.
     Raises :class:`BuildError` when the combination cannot be encoded with this FFmpeg.
     """
     errors = validate(s)
     if errors:
         raise BuildError(" ".join(errors))
     if s.output_kind == "media":
-        return _build_media(src, out_dir, s, info, caps, ffmpeg, passlog)
+        return _build_media(src, out_dir, s, info, caps, ffmpeg, passlog, render)
     return _build_image(src, out_dir, s, info, caps, ffmpeg)
 
 
-def _build_media(src, out_dir, s, info, caps, ffmpeg, passlog) -> BuildResult:
+def _build_media(src, out_dir, s, info, caps, ffmpeg, passlog, render=None, dst=None) -> BuildResult:
     c = CONTAINERS[s.container]
     ext = output_extension(s)
-    dst = unique_path(out_dir / f"{src.stem}.{ext}")
-    if dst.resolve() == src.resolve():
-        dst = unique_path(out_dir / f"{src.stem}_converted.{ext}")
+    if dst is None:
+        dst = unique_path(out_dir / f"{src.stem}.{ext}")
+        if dst.resolve() == src.resolve():
+            dst = unique_path(out_dir / f"{src.stem}_converted.{ext}")
     warnings: list[str] = []
+    pre: list[str] = []
 
-    vargs, pass1_extra, _enc = _video_args(s, info, caps, c.key, ext, warnings)
+    vargs, pass1_extra, enc = _video_args(s, info, caps, c.key, ext, warnings, render, pre)
+    gpu = hwaccel.family_of(enc or "")
     aargs = _audio_args(s, caps, c.key, warnings)
 
     maps: list[str] = []
@@ -774,7 +837,12 @@ def _build_media(src, out_dir, s, info, caps, ffmpeg, passlog) -> BuildResult:
         tail += ["-mpegts_m2ts_mode", "1"]
     extra = shlex.split(s.extra_args, posix=False) if s.extra_args.strip() else []
 
-    base = _base_cmd(ffmpeg, src, s)
+    base = _base_cmd(ffmpeg, src, s, pre)
+    if gpu:
+        result = BuildResult([base + maps + vargs + aargs + tail + extra + [str(dst)]], dst, warnings)
+        result.gpu = HwChoice(gpu, s.video_codec, enc, render.probe.devices.get(gpu.key, "") if render and render.probe else "")
+        result.fallback = _build_media(src, out_dir, s, info, caps, ffmpeg, passlog, None, dst)
+        return result
     if pass1_extra:
         log = passlog or str(out_dir / f".iris-transcode_{src.stem}")
         first = base + maps + _swap_pass(vargs, 1) + ["-passlogfile:v", log, "-an", "-f", "null", NULL_DEVICE]

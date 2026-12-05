@@ -45,7 +45,7 @@ OpenDL automaticamente, e na primeira execução suas configurações são copia
 | **Baixar** | Colar um link e baixar o vídeo ou só o áudio. |
 | **Converter** | Converter arquivos que já estão no computador. |
 | **Fila** | Acompanhar, pausar, retomar, reiniciar e cancelar downloads e conversões. Mostra `Fila (N)` com o número de tarefas ativas. |
-| **Configurações** | Pasta de saída, idioma, tema, tarefas simultâneas, comportamento ao fechar, cookies, proxy e log de erros. |
+| **Configurações** | Pasta de saída, idioma, tema, tarefas simultâneas, comportamento ao fechar, renderização (GPU / CPU), cookies, proxy e log de erros. |
 
 Dicas de interface:
 
@@ -235,6 +235,31 @@ congelado e continua exatamente do mesmo ponto.
 | **Tema** | Claro | Claro ou Escuro. O botão no pé da barra lateral também troca o tema e já salva a escolha; **Restaurar padrão** volta ao claro. |
 | **Tarefas simultâneas** | 4 | Quantos downloads/conversões rodam ao mesmo tempo. **0 = sem limite**. |
 | **Ao fechar a janela** | Perguntar | Perguntar, Minimizar para a bandeja ou Sair (veja a seção 7). |
+
+### Renderização
+
+Escolhe onde o vídeo é **codificado**: na placa de vídeo (GPU), muito mais rápida, ou no processador (CPU). A
+decodificação e todos os filtros (redimensionar, cor, tone mapping, desentrelaçar) continuam na CPU, então todas as
+opções funcionam igual nos três modos.
+
+| Opção | Padrão | O que faz |
+|---|---|---|
+| **Codificar vídeo com** | Automático | **Automático**: usa a GPU quando ela gera exatamente o formato pedido (H.264, HEVC ou AV1 em 4:2:0) e a CPU nos demais casos e nas velocidades *Lento* e *Muito lento*. **GPU**: usa a GPU sempre que possível, em qualquer velocidade. **CPU**: tudo no processador (máxima compatibilidade e compressão, mais lento). |
+| **Codificador de GPU** | Melhor disponível | Qual codificador de GPU usar quando o computador tem mais de um (ex.: placa integrada e dedicada). A lista mostra só os que funcionam neste computador. |
+| **Detectar novamente** | — | Testa de novo os codificadores de GPU. Use depois de instalar ou atualizar o driver de vídeo. |
+
+Como funciona:
+
+- Na primeira abertura o Iris Transcode faz uma codificação-teste de poucos quadros com cada codificador de GPU e
+  guarda o resultado; o teste só se repete quando o driver de vídeo ou o FFmpeg mudam. Abaixo das opções aparecem a
+  placa de vídeo e os codificadores que funcionam. Sem nenhum, a opção **GPU** fica desativada e tudo é feito na CPU.
+- A GPU **nunca reduz a qualidade pedida**: 4:2:2, 4:4:4, canal alfa, sem perdas, 2 passagens, saída entrelaçada,
+  10-bit sem suporte da placa e formatos profissionais (ProRes, DNxHR…) são codificados na CPU. No modo **GPU** um
+  aviso explica o motivo.
+- Se a GPU falhar durante uma tarefa (erro de driver, codificador ocupado), a tarefa é **refeita na CPU**
+  automaticamente. A fila mostra quando a GPU está em uso (ex.: *Convertendo (GPU · …)*).
+- Também vale para os downloads: a conversão para H.264 compatível com editores de vídeo usa a GPU quando disponível.
+- Configurações → **Salvar** aplica a escolha; tarefas que ainda estão na fila usam a escolha nova.
 
 ### Download
 
