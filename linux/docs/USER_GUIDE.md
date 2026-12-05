@@ -32,7 +32,7 @@ folder to remove everything.
 | **Download** | Paste a link and download the video or just the audio. |
 | **Convert** | Convert files already on your computer. |
 | **Queue** | Follow, pause, resume, restart and cancel downloads and conversions. |
-| **Settings** | Output folder, language, theme, simultaneous tasks, closing behaviour, cookies, proxy, error log. |
+| **Settings** | Output folder, language, theme, simultaneous tasks, closing behaviour, rendering (GPU / CPU), cookies, proxy, error log. |
 
 Number fields have **▲▼ arrows**; drop-down boxes have a **“…”** button. Drop files anywhere on the window to open
 them in **Convert**.
@@ -127,11 +127,33 @@ Pausing holds a download's transfer, and freezes FFmpeg during conversions (it c
 | Theme | Light | Light or Dark. The switch at the bottom of the sidebar also changes it and saves the choice at once; **Restore default** goes back to light. |
 | Simultaneous tasks | 4 | How many tasks run at once. **0 = no limit.** |
 | When closing the window | Ask | Ask, Minimize to tray, or Quit. |
+| **Encode video with** | Automatic | Where video is encoded (see below). |
+| GPU encoder | Best available | Which GPU encoder to use when there is more than one. **Detect again** re-tests them (after a driver update). |
 | Browser cookies / cookies file | — | Use your login for content that requires an account. Firefox works directly; Chromium-based browsers unlock their cookies through the session keyring (GNOME Keyring / KWallet). |
 | “Find in browser” browser | Automatic | Automatic (first one found), Google Chrome, Chromium (snap supported) or Microsoft Edge. |
 | Proxy, speed limit, parallel fragments | — | Network options. |
 | Create a folder named after the playlist | on | Each playlist goes into a new folder. |
 | **Save an error log as TXT** | off | Appends every error to `IrisTranscode-erros.txt` in the chosen folder. |
+
+### Rendering (GPU / CPU)
+
+*Encode video with* chooses where video is **encoded**: on the graphics card (GPU), much faster, or on the
+processor (CPU). Decoding and every filter (scaling, colour, tone mapping, deinterlacing) stay on the CPU, so every
+option works the same in all three modes.
+
+- **Automatic** (default): the GPU when it produces exactly the requested format (H.264, HEVC or AV1 in 4:2:0); the
+  CPU for everything else and at the *Slow* / *Very slow* speeds. **GPU**: the GPU whenever possible, at any speed.
+  **CPU**: everything on the processor (maximum compatibility and compression, slower).
+- On first launch every GPU encoder is checked with a short test encode; only those that work are offered, and the
+  test runs again only when the graphics driver or FFmpeg changes. With none, the **GPU** option is disabled.
+- The GPU never lowers the requested quality: 4:2:2, 4:4:4, alpha, lossless, 2-pass, interlaced output, unsupported
+  10-bit and professional formats (ProRes, DNxHR…) are encoded on the CPU (in **GPU** mode a warning says why).
+- If the GPU fails during a task, the task is **redone on the CPU** automatically. The queue shows when the GPU is
+  used (e.g. *Converting (GPU · …)*).
+- Downloads too: the editor-friendly H.264 conversion uses the GPU when available.
+- **Linux:** the GPU is used through VA-API (integrated and dedicated graphics with open drivers) or through the
+  vendors' own encoders when their driver is installed. Your user needs access to `/dev/dri/renderD*` (the `render`
+  group, the default on desktop distributions).
 
 ## 7. Closing and running in the background
 

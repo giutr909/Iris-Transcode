@@ -10,6 +10,7 @@ from PySide6.QtCore import QObject, Signal
 from ..core import errorlog
 from ..core.config import AppConfig, load_config, save_config
 from ..core.ffmpeg import Capabilities, find_ffmpeg
+from ..core.hwaccel import HwProbe, RenderPolicy, detect
 from ..core.jobs import Job, JobQueue
 
 
@@ -17,6 +18,7 @@ class AppContext(QObject):
     """State shared by all pages: configuration, FFmpeg location/capabilities and the job queue."""
     jobChanged = Signal(object)
     capsReady = Signal()
+    gpuReady = Signal()  # GPU encoder detection finished (self.gpu)
     configChanged = Signal()
     languageChanged = Signal(str)
     themeChanged = Signal(str)  # "light" | "dark" — already saved in the config
@@ -26,6 +28,8 @@ class AppContext(QObject):
         self.config: AppConfig = load_config()
         self.ffmpeg: Path | None = None
         self.caps: Capabilities | None = None
+        self.gpu: HwProbe | None = None  # working GPU encoders (None while detecting / without FFmpeg)
+        self.gpu_detecting = False
         self.queue = JobQueue(self.config.max_jobs, on_change=self.jobChanged.emit, on_failed=self._log_failure)
         self.refresh_ffmpeg()
 
@@ -34,18 +38,47 @@ class AppContext(QObject):
         """Locate FFmpeg again and detect its capabilities in the background."""
         self.ffmpeg = find_ffmpeg()
         self.caps = None
+        self.gpu = None
         if not self.ffmpeg:
             self.capsReady.emit()
+            self.gpuReady.emit()
             return
         path = self.ffmpeg
 
         def work() -> None:
             caps = Capabilities.detect(path)
-            if self.ffmpeg == path:
-                self.caps = caps
+            if self.ffmpeg != path:
+                return
+            self.caps = caps
             self.capsReady.emit()
+            self._detect_gpu(caps, force=False)
 
         threading.Thread(target=work, daemon=True).start()
+
+    def redetect_gpu(self) -> None:
+        """Run the GPU encoder tests again (Settings → “Detectar novamente”, e.g. after a driver update)."""
+        caps = self.caps
+        if caps is None or self.gpu_detecting:
+            return
+        self.gpu = None
+        threading.Thread(target=self._detect_gpu, args=(caps, True), daemon=True).start()
+
+    def _detect_gpu(self, caps: Capabilities, force: bool) -> None:
+        self.gpu_detecting = True
+        self.gpuReady.emit()  # pages show “detecting…”
+        try:
+            probe = detect(caps, force=force)
+        except Exception:  # noqa: BLE001 - detection must never break the app: no GPU means CPU encoding
+            probe = HwProbe()
+        self.gpu_detecting = False
+        if self.caps is caps:
+            self.gpu = probe
+        self.gpuReady.emit()
+
+    def render_policy(self) -> RenderPolicy:
+        """Where to encode video, from Settings → Renderização plus what was detected (CPU until detection ends)."""
+        mode = self.config.render_mode if self.config.render_mode in ("auto", "gpu", "cpu") else "auto"
+        return RenderPolicy(mode, self.config.render_gpu or "auto", self.gpu)
 
     # --- config ------------------------------------------------------------ #
     def set_theme(self, theme: str) -> None:

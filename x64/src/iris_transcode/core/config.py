@@ -32,6 +32,8 @@ class AppConfig:
     user_presets: list = field(default_factory=list)  # saved conversion presets: {"name", "description", "settings"}
     error_log_enabled: bool = False  # append failures to IrisTranscode-erros.txt
     error_log_dir: str = ""  # folder of the error log ("" = default output folder)
+    render_mode: str = "auto"  # auto | gpu | cpu — where video is encoded (Settings → Renderização)
+    render_gpu: str = "auto"  # preferred GPU encoder family (hwaccel.FAMILIES key) or "auto"
     version: int = CONFIG_VERSION
 
     def __post_init__(self) -> None:
