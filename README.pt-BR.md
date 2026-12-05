@@ -15,9 +15,13 @@
 > **O Iris Transcode não é capaz de quebrar nem burlar DRM.** Ele não tem nenhum código de descriptografia. Quando
 > um vídeo é protegido por DRM (reprodução criptografada), o app avisa e não faz o download.
 
-> **Agora no Linux.** Saiu a primeira versão para Linux, a **0.1.0**, para **Ubuntu 22.04+ e Debian 12+** (64 bits) e
-> derivados: instalador `.deb` e `.tar.gz` portátil. Ela tem os mesmos recursos e a mesma interface da versão
-> Windows x64 0.3.3. Veja [Edição Linux](#edição-linux) abaixo.
+> **Versão 1.0.0: codificação por GPU.** Configurações → *Renderização* escolhe onde o vídeo é codificado:
+> **Automático**, **GPU** (placa de vídeo, várias vezes mais rápida) ou **CPU**. Só aparecem os codificadores de GPU
+> que realmente funcionam no seu computador, a GPU nunca reduz a qualidade pedida e, se ela falhar, a tarefa é refeita
+> na CPU. Windows x64 e Linux agora têm uma única numeração de versão. Veja o [CHANGELOG](CHANGELOG.md).
+
+> **Também no Linux** — **Ubuntu 22.04+ e Debian 12+** (64 bits) e derivados: instalador `.deb` e `.tar.gz` portátil,
+> com os mesmos recursos e a mesma interface da edição Windows x64. Veja [Edição Linux](#edição-linux) abaixo.
 
 ## Capturas de tela
 
@@ -43,6 +47,7 @@
 - Imagens / sequências: JPEG, JPEG XL, PNG, WebP, TIFF, BMP, DPX, OpenEXR, TGA.
 - Resoluções de 144p até **8K**, DCI 2K/4K/8K e personalizada.
 - Controle de taxa: CRF/CQ, CBR, VBR, **2-pass**, sem perdas.
+- **Codificação por GPU** (H.264, HEVC, AV1) nos modos Automático / GPU / CPU, detectada em cada computador, com volta automática para a CPU.
 - Croma **4:2:0 / 4:2:2 / 4:4:4 / 4:4:4:4 (alfa)**, profundidade **8 / 10 / 12 / 16 / 32-bit float**, **canal alfa**.
 - Varredura: **progressiva** ou **entrelaçada (TFF / BFF)** — ex.: 1080i50 em H.264, ProRes, XDCAM, XAVC, AVC-Intra, MPEG-2 e DV; origens entrelaçadas são **desentrelaçadas** automaticamente (bwdif) quando a saída é progressiva. Codecs sem suporte a entrelaçado (HEVC, AV1, VP9, DNxHR…) mostram a opção desabilitada.
 - Cor: **Rec.709, Rec.2020, DCI-P3, sRGB**, níveis Limited/Full, **tone mapping HDR → SDR**.
@@ -56,10 +61,10 @@ O que o seu FFmpeg não consegue codificar aparece desabilitado. A matriz comple
 |---|---|---|
 | [`x64/`](x64) | Windows 10/11 64 bits (PySide6 / Qt 6) | ✅ Versão atual |
 | [`x86/`](x86) | Windows 8.1+ 32 e 64 bits (PyQt5 / Qt 5.15) | Versão final **0.3.2** — não é mais atualizada |
-| [`linux/`](linux) | Ubuntu 22.04+ / Debian 12+ 64 bits (PySide6 / Qt 6) | ✅ Versão atual **0.1.0** (numeração própria) |
+| [`linux/`](linux) | Ubuntu 22.04+ / Debian 12+ 64 bits (PySide6 / Qt 6) | ✅ Versão atual |
 
 As edições são cópias independentes: o trabalho em uma nunca altera as outras. A edição Linux foi portada do código
-Windows x64 0.3.3 e tem numeração própria, começando em 0.1.0 ([changelog do Linux](linux/CHANGELOG.md)).
+Windows x64; desde a **1.0.0** as edições x64 e Linux têm uma única numeração de versão ([changelog do Linux](linux/CHANGELOG.md)).
 
 > **A edição 32 bits / legacy não será mais atualizada.** A versão **0.3.2** é a última e a mais estável dela e
 > continua disponível em [Releases](https://github.com/giutr909/Iris-Transcode/releases). Novidades e correções
@@ -74,6 +79,7 @@ Windows x64 0.3.3 e tem numeração própria, começando em 0.1.0 ([changelog do
 | **Espaço em disco** | 4 GB livres | 4 GB livres | 4 GB livres |
 | **Processador** | 64 bits, 4 núcleos / 8 threads (ex.: AMD Ryzen 5 3400G ou Intel Core i3-10100) | Idem | Idem |
 | **Memória RAM** | 8 GB | 8 GB | 8 GB |
+| **GPU (opcional)** | Placa de vídeo com codificador de vídeo por hardware e driver atualizado, para codificar mais rápido (Configurações → Renderização) | Igual | Igual |
 | **Python** | Não precisa (embutido) | Não precisa (embutido) | Python ≥ 3.10, 64 bits, com `pip` |
 | **FFmpeg / Deno** | Embutidos | Embutidos | Baixados pelo `scripts/build.py` (ou FFmpeg no `PATH` / em `./bin` só para rodar) |
 | **Ferramentas extras** | — | — | `pip install -e . "pyinstaller>=6" pillow`; [Inno Setup 6](https://jrsoftware.org/isinfo.php) só para gerar o `setup.exe` (sem ele sai apenas o zip) |
@@ -133,7 +139,7 @@ Baixe em [Releases](https://github.com/giutr909/Iris-Transcode/releases) — nã
 |---|---|---|
 | Windows 10/11 (x64) | ✅ Disponível e testado | `IrisTranscode-<versão>-windows-x64-setup.exe` (instalador, sem admin) ou `…-windows-x64.zip` (portátil: extraia e rode `IrisTranscode.exe`) |
 | Windows 8.1/10 (32 bits, x86) | ✅ Disponível — versão final 0.3.2, não é mais atualizada; [tem limitações](#compatibilidade) | `IrisTranscode-0.3.2-windows-legacy-x86-setup.exe` (instala como *Iris Transcode Legacy*, ao lado da edição x64) ou `…-windows-legacy-x86.zip` |
-| Linux (x64) | ✅ Disponível — versão 0.1.0, testada em Ubuntu 22.04 / 24.04 e Debian 12 / 13 | `iris-transcode_0.1.0_amd64.deb` (instalador) ou `IrisTranscode-0.1.0-linux-x64.tar.gz` (portátil) — veja [Edição Linux](#edição-linux) |
+| Linux (x64) | ✅ Disponível — versão 1.0.0, testada em Ubuntu 22.04 / 24.04 e Debian 12 / 13 | `iris-transcode_1.0.0_amd64.deb` (instalador) ou `IrisTranscode-1.0.0-linux-x64.tar.gz` (portátil) — veja [Edição Linux](#edição-linux) |
 | macOS (ARM) | 🚧 Ainda não lançado | — |
 
 > No Windows, o SmartScreen pode avisar "editor desconhecido" porque o executável não é assinado digitalmente: clique em **Mais informações → Executar assim mesmo**.
@@ -145,7 +151,7 @@ alvo `.dmg`, mas nenhum executável para macOS foi publicado nem testado ainda. 
 ### Edição Linux
 
 ```bash
-sudo apt install ./iris-transcode_0.1.0_amd64.deb   # Ubuntu / Debian (ou dois cliques no arquivo)
+sudo apt install ./iris-transcode_1.0.0_amd64.deb   # Ubuntu / Debian (ou dois cliques no arquivo)
 iris-transcode                                      # ou abra "Iris Transcode" no menu de aplicativos
 sudo apt remove iris-transcode                      # desinstalar (as configurações em ~/.config/Iris Transcode são mantidas)
 ```
@@ -158,7 +164,7 @@ sudo apt remove iris-transcode                      # desinstalar (as configura�
   lidos pelo chaveiro do desktop.
 - As configurações ficam em `~/.config/Iris Transcode`. As configurações de uma instalação antiga do OpenDL são
   copiadas na primeira abertura.
-- Confira o download com `sha256sum -c SHA256SUMS-0.1.0-linux-x64.txt`.
+- Confira o download com `sha256sum -c SHA256SUMS-1.0.0-linux-x64.txt`.
 
 Como compilar, testar em distribuições limpas e o que muda em relação ao código Windows estão em
 [linux/README.md](linux/README.md) e [linux/docs/ARCHITECTURE.md](linux/docs/ARCHITECTURE.md).

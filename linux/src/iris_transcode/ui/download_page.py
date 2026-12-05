@@ -6,6 +6,7 @@ import threading
 import time
 import urllib.request
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
@@ -587,7 +588,8 @@ class DownloadPage(QWidget):
         ctx = self.ctx
 
         def run(job: Job) -> Path:
-            paths = download(job, opts, ctx.ffmpeg, (0.0, 0.7 if post else 1.0))
+            render = ctx.render_policy()  # read when the job starts: Settings may change while it waits
+            paths = download(job, replace(opts, render=render), ctx.ffmpeg, (0.0, 0.7 if post else 1.0))
             if not paths:
                 raise DownloadFailure(tr("Nenhum arquivo foi gerado."))
             media = [p for p in paths if p.suffix.lower().lstrip(".") not in IMAGE_EXTS]  # images are not converted
@@ -596,7 +598,8 @@ class DownloadPage(QWidget):
             out = media[0]
             for i, p in enumerate(media):
                 span = 0.3 / len(media)
-                out = convert_file(job, p, opts.out_dir, post, ctx.ffmpeg, ctx.caps, (0.7 + i * span, 0.7 + (i + 1) * span))
+                out = convert_file(job, p, opts.out_dir, post, ctx.ffmpeg, ctx.caps, (0.7 + i * span, 0.7 + (i + 1) * span),
+                                   render=render)
             return out
 
         encoder = download_summary(opts)
