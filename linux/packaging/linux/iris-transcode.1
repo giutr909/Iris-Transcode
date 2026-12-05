@@ -1,0 +1,43 @@
+.TH IRIS-TRANSCODE 1 "December 2026" "Iris Transcode" "User Commands"
+.SH NAME
+iris-transcode \- open-source video downloader and converter
+.SH SYNOPSIS
+.B iris-transcode
+.RB [ \-\-version ]
+.RB [ \-\-self\-test ]
+.SH DESCRIPTION
+.B Iris Transcode
+is a desktop application (Qt 6) that downloads videos and audio from social media and video sites,
+HLS/DASH streams and direct links (yt-dlp), and converts files to editing and delivery formats (FFmpeg).
+FFmpeg, FFprobe and a JavaScript runtime (Deno) are bundled in
+.IR /opt/iris-transcode/bin .
+.SH OPTIONS
+.TP
+.B \-\-version
+Print the version and exit.
+.TP
+.B \-\-self\-test
+Import every module, locate the bundled tools and print a report, without opening a window.
+Set
+.B IRIS_TRANSCODE_SELFTEST_OUT
+to also write the report to a file.
+.SH FILES
+.TP
+.I ~/.config/Iris Transcode/config.json
+Settings (honours
+.BR XDG_CONFIG_HOME ).
+.TP
+.I ~/.config/Iris Transcode/iris_transcode.log
+Log of unexpected errors.
+.SH ENVIRONMENT
+.TP
+.B QT_QPA_PLATFORM
+Force the windowing backend, e.g.
+.B xcb
+(X11/XWayland) or
+.BR wayland .
+.SH SEE ALSO
+.BR ffmpeg (1),
+.BR yt-dlp (1)
+.PP
+https://github.com/giutr909/Iris-Transcode
