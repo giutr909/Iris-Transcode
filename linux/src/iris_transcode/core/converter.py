@@ -15,6 +15,7 @@ from pathlib import Path
 from ..i18n import tr
 from .builder import BuildError, BuildResult, build_convert, effective_duration
 from .ffmpeg import Capabilities, MediaInfo, popen_hidden, probe, resume_process, suspend_process
+from .hwaccel import RenderPolicy
 from .jobs import Cancelled, Job
 from .settings import ConvertSettings
 
@@ -136,8 +137,13 @@ def _cleanup_passlogs(result: BuildResult) -> None:
 def convert_file(
     job: Job, src: Path, out_dir: Path, settings: ConvertSettings, ffmpeg: Path, caps: Capabilities | None,
     progress_scale: tuple[float, float] = (0.0, 1.0), info: MediaInfo | None = None,
+    render: RenderPolicy | None = None,
 ) -> Path:
-    """Convert one file inside a job; ``progress_scale`` maps progress into a sub-range of the job."""
+    """Convert one file inside a job; ``progress_scale`` maps progress into a sub-range of the job.
+
+    ``render`` (Settings → Renderização) may encode the video on the GPU; if the GPU encode fails (driver error, no
+    free encoder session...) the same conversion runs again on the CPU.
+    """
     src, out_dir = src.absolute(), out_dir.absolute()
     out_dir.mkdir(parents=True, exist_ok=True)
     info = info or probe(src, ffmpeg)
@@ -145,16 +151,29 @@ def convert_file(
         raise BuildError(tr("Imagem estática não pode ser convertida em vídeo. Escolha “Imagem” ou “Sequência de imagens”."))
     if info is not None and info.duration and not job.media_duration:
         job.update(media_duration=info.duration)
-    result = build_convert(src, out_dir, settings, info, caps, str(ffmpeg))
+    result = build_convert(src, out_dir, settings, info, caps, str(ffmpeg), render=render)
     duration = effective_duration(settings, info)
     lo, hi = progress_scale
-    msg = tr("Convertendo") + (tr(" (2 passagens)") if len(result.commands) > 1 else "")
-    if result.warnings:
-        msg += " — " + result.warnings[0]
-    job.update(message=msg)
 
     def on_progress(frac: float, speed: str) -> None:
         job.update(progress=lo + (hi - lo) * frac, speed=speed)
 
-    run_commands(result, duration, on_progress, job.cancel_event, job.is_paused)
+    def announce(res: BuildResult, note: str = "") -> None:
+        msg = tr("Convertendo") + (tr(" (2 passagens)") if len(res.commands) > 1 else "")
+        if res.gpu:
+            msg += f" ({res.gpu.label})"
+        if note or res.warnings:
+            msg += " — " + (note or res.warnings[0])
+        job.update(message=msg)
+
+    announce(result)
+    try:
+        run_commands(result, duration, on_progress, job.cancel_event, job.is_paused)
+    except ConvertError:
+        if result.fallback is None or job.cancel_event.is_set():
+            raise
+        result = result.fallback
+        job.update(progress=lo, speed="")
+        announce(result, tr("a GPU falhou; refazendo na CPU"))
+        run_commands(result, duration, on_progress, job.cancel_event, job.is_paused)
     return result.output
