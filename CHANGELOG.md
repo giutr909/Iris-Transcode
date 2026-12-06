@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.0
+First major release. **Windows x64 and Linux now share one version number** (the Linux edition jumps from 0.1.0
+to 1.0.0).
+- New: **Settings → Rendering** — choose where video is encoded: **Automatic** (default), **GPU** (graphics card)
+  or **CPU** (processor). GPU encoding is several times faster (about 3× for 1080p H.264 in our tests).
+- The options follow the computer: on first launch each GPU encoder is checked with a short test encode, and only
+  the ones that really work are offered (H.264, HEVC and AV1, 8 or 10-bit, depending on the graphics card and
+  driver). Settings shows the graphics card and the working encoders; **Detect again** re-tests them after a driver
+  update. Computers with more than one GPU can choose which encoder to use. On Linux, VA-API is supported too.
+- **Automatic** uses the GPU when it produces exactly the requested format and keeps the CPU for everything else and
+  for the *Slow* / *Very slow* speeds. **GPU** uses it whenever possible.
+- The GPU never lowers the requested quality: 4:2:2, 4:4:4, alpha, lossless, 2-pass, interlaced output, 10-bit the
+  card cannot encode and professional formats stay on the CPU (in GPU mode a warning explains why).
+- If the GPU fails during a task, the task is redone on the CPU automatically. The queue shows when the GPU is used.
+- Downloads: the conversion to editor-friendly H.264 (MP4) also follows the Rendering choice.
+- Only encoding moves to the GPU: decoding and all filters (scaling, colour, tone mapping, deinterlacing) are
+  unchanged, so every existing option keeps working the same.
+- `--self-test` also reports the graphics card and the working GPU encoders.
+
 ## 0.3.3
 - Download → container **MP4**: videos no longer fail in video editors (*"Error decoding full resolution media"*
   when rendering). The best streams of many sites are VP9 / AV1 video with Opus audio, which were copied into the

@@ -12,6 +12,7 @@ src/iris_transcode/
 │   ├── builder.py         ConvertSettings → FFmpeg command lines (pure functions)
 │   ├── pixfmt.py          (model, chroma, depth, alpha) → pix_fmt, adapting to what an encoder supports
 │   ├── ffmpeg.py          Locate FFmpeg, detect encoders/filters, ffprobe → MediaInfo
+│   ├── hwaccel.py         GPU encoders: real test-encode detection (cached), RenderPolicy, GPU FFmpeg args
 │   ├── converter.py       Run commands: progress (-progress pipe:1), 2-pass, cancel, cleanup
 │   ├── downloader.py      yt-dlp wrapper: options, analysis, audio-only encoding, (N) file names, pause hook
 │   ├── errors.py          Error catalogue: any failure → code (DL-108…), title, possible cause
@@ -33,6 +34,7 @@ src/iris_transcode/
 - **Data-driven catalogue.** Adding a codec = one `VideoCodec` entry in `presets.py` (+ a rate-control branch in `builder._rate_args` if it needs special flags). The UI and docs are generated from it.
 - **Capability-aware.** `Capabilities.detect()` parses `ffmpeg -encoders/-muxers/-filters`; unavailable codecs are greyed out and `builder.pick_encoder` raises a clear error. Pixel formats are resolved against `ffmpeg -h encoder=X` so unsupported combinations degrade to the closest valid one (with a warning).
 - **Builder is pure.** `build_convert()` returns commands + warnings and never launches processes, so the whole option space is testable without FFmpeg; `tests/test_integration.py` then runs ~100 real conversions when FFmpeg is present.
+- **GPU render (Settings → Rendering).** FFmpeg lists every vendor's GPU encoders whether or not the hardware exists, so `hwaccel.detect()` runs a 10-frame test encode per encoder and bit depth (8 / 10) and caches the result in `gpu-detect.json`, keyed by FFmpeg version + adapter/driver fingerprint. `AppContext.render_policy()` turns the setting (auto / gpu / cpu + preferred family) and the detection into a `RenderPolicy`; `builder.gpu_choice()` uses a GPU encoder only when it produces exactly the requested output (4:2:0, no alpha, progressive, supported depth, CRF/VBR/CBR), maps CRF/speed to each family (`hwaccel.rate_args`, `speed_args`) and attaches a CPU `BuildResult.fallback` that `convert_file` runs if the GPU encode fails. Only encoding moves to the GPU; decoding and filters stay on the CPU.
 - **One job model.** `Job.run(job)` closures report progress via `job.update()`; the queue (`JobQueue`) is Qt-free, and `AppContext` bridges job changes to a Qt signal.
 - **Pause/resume.** `Job.pause()` clears an event: queued jobs are skipped by `JobQueue._pump`, the yt-dlp progress hook blocks in `Job.wait_if_paused()`, and `converter.run_commands` suspends the FFmpeg process (`NtSuspendProcess` on Windows, `SIGSTOP` elsewhere).
 - **Errors.** Every exception that ends a job goes through `errors.classify()`; the job keeps `error_code` / `error_cause` and the queue calls `on_failed` (used for the TXT log).
