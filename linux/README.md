@@ -47,7 +47,7 @@ python scripts/build.py                   # app + .tar.gz + .deb in ./release
 Run from source: `pip install -e .`, then `python scripts/build.py --tools-only` (FFmpeg + Deno into `./bin`, or
 install `ffmpeg` with apt) and `iris-transcode`. `bin/`, `build/`, `dist/` and `release/` are never committed.
 
-What changed compared with the Windows code: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#linux-edition-differences-from-the-windows-x64-033-code).
+What changed compared with the Windows code: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#linux-edition-differences-from-the-windows-x64-code).
 
 ---
 
