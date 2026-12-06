@@ -124,6 +124,8 @@ class ConvertOptions(QWidget):
         self._busy = 0
         self._build()
         self.ctx.capsReady.connect(self.refresh_availability)
+        self.ctx.gpuReady.connect(self._update_preview)  # GPU / CPU notes depend on Settings → Renderização
+        self.ctx.configChanged.connect(self._update_preview)
         self.set_settings(ctx.config.convert_settings())
 
     # ------------------------------------------------------------------ UI -- #
@@ -827,7 +829,8 @@ class ConvertOptions(QWidget):
         text = "\n".join(errors)
         if not errors:
             try:
-                res = build_convert(Path("entrada.mp4"), Path("saida"), s, None, self.ctx.caps, "ffmpeg")
+                res = build_convert(Path("entrada.mp4"), Path("saida"), s, None, self.ctx.caps, "ffmpeg",
+                                    render=self.ctx.render_policy())
                 text = "\n".join("⚠ " + w for w in res.warnings)
             except BuildError as exc:
                 text = str(exc)

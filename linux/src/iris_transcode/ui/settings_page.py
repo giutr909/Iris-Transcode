@@ -23,11 +23,20 @@ from PySide6.QtWidgets import (
 from .. import __version__
 from ..core.downloader import BROWSERS
 from ..core.errorlog import LOG_NAME
+from ..core.hwaccel import CODEC_LABELS, RENDER_MODES
 from ..core.paths import default_output_dir
 from ..core.sniffer import SNIFF_BROWSERS
 from ..i18n import LANGUAGES, language, tr
-from .common import FolderPicker, card, fill_combo, label
+from .common import FolderPicker, card, fill_combo, label, set_item_enabled
 from .context import AppContext
+
+RENDER_HINTS = {
+    "auto": "Usa a GPU quando ela gera exatamente o formato pedido (H.264, HEVC ou AV1 em 4:2:0) e a CPU nos demais "
+            "casos e nas velocidades “Lento” e “Muito lento”. Se a GPU falhar, a tarefa é refeita na CPU.",
+    "gpu": "Usa a GPU sempre que possível, em qualquer velocidade. O que a GPU não codifica (4:2:2, 4:4:4, alfa, sem "
+           "perdas, 2 passagens, entrelaçado, ProRes, DNxHR…) continua na CPU, com aviso.",
+    "cpu": "Tudo é codificado no processador: máxima compatibilidade e compressão, porém mais lento.",
+}
 
 CLOSE_ACTIONS = (("ask", "Perguntar"), ("tray", "Minimizar para a bandeja (continuar em segundo plano)"),
                  ("quit", "Sair do aplicativo"))
@@ -90,6 +99,37 @@ class SettingsPage(QWidget):
         f2.addRow(tr("Ao fechar a janela"), self.close_action)
         l2.addLayout(f2)
         body.addWidget(c2)
+
+        # Render (GPU / CPU)
+        c5 = card(QVBoxLayout())
+        l5 = c5.layout()
+        l5.setContentsMargins(16, 14, 16, 14)
+        l5.addWidget(label("RENDERIZAÇÃO", "section"))
+        f5 = QFormLayout()
+        f5.setHorizontalSpacing(16)
+        self.render_mode = QComboBox()
+        fill_combo(self.render_mode, RENDER_MODES, cfg.render_mode if cfg.render_mode in ("auto", "gpu", "cpu") else "auto")
+        self.render_mode.currentIndexChanged.connect(self._sync_render)
+        self.render_gpu = QComboBox()
+        self.render_gpu.setToolTip(tr("Qual codificador de GPU usar quando houver mais de um (ex.: placa integrada e dedicada)"))
+        self.redetect = QPushButton(tr("Detectar novamente"))
+        self.redetect.setToolTip(tr("Testa de novo os codificadores de GPU (use após instalar ou atualizar o driver de vídeo)"))
+        self.redetect.clicked.connect(ctx.redetect_gpu)
+        gpu_row = QWidget()
+        grl = QHBoxLayout(gpu_row)
+        grl.setContentsMargins(0, 0, 0, 0)
+        grl.addWidget(self.render_gpu, 1)
+        grl.addWidget(self.redetect)
+        f5.addRow(tr("Codificar vídeo com"), self.render_mode)
+        f5.addRow(tr("Codificador de GPU"), gpu_row)
+        l5.addLayout(f5)
+        self.gpu_status = label("", "muted", wrap=True)
+        self.render_hint = label("", "muted", wrap=True)
+        l5.addWidget(self.gpu_status)
+        l5.addWidget(self.render_hint)
+        body.addWidget(c5)
+        ctx.gpuReady.connect(self._refresh_gpu)
+        self._refresh_gpu()
 
         # Download
         c3 = card(QVBoxLayout())
@@ -164,6 +204,37 @@ class SettingsPage(QWidget):
         orow.addWidget(save)
         outer.addLayout(orow)
 
+    def _refresh_gpu(self) -> None:
+        """Fill the GPU choices with what really works on this computer (called again when detection ends)."""
+        ctx = self.ctx
+        probe = ctx.gpu
+        families = probe.families() if probe else []
+        keep = self.render_gpu.currentData() if self.render_gpu.count() else (ctx.config.render_gpu or "auto")
+        items = [("auto", "Melhor disponível")]
+        items += [(f.key, f"{f.label} — " + ", ".join(CODEC_LABELS[c] for c in probe.codecs_of(f))) for f in families]
+        fill_combo(self.render_gpu, items, keep)
+        set_item_enabled(self.render_mode, "gpu", bool(families), "Nenhum codificador de GPU funcional foi detectado")
+        detecting = ctx.gpu_detecting or (probe is None and ctx.ffmpeg is not None)
+        self.redetect.setEnabled(not detecting and ctx.caps is not None)
+        if not ctx.ffmpeg:
+            text = tr("FFmpeg não encontrado: não é possível detectar a GPU.")
+        elif detecting:
+            text = tr("Detectando os codificadores de GPU deste computador…")
+        else:
+            board = tr("Placa de vídeo: {g}", g=", ".join(probe.gpus) if probe and probe.gpus else tr("não identificada"))
+            if families:
+                text = board + "\n" + tr("Codificadores de GPU funcionando: {e}", e=probe.summary())
+            else:
+                text = board + "\n" + tr("Nenhum codificador de GPU funcionou neste computador; o vídeo será codificado na CPU.")
+        self.gpu_status.setText(text)
+        self._sync_render()
+
+    def _sync_render(self) -> None:
+        mode = self.render_mode.currentData() or "auto"
+        probe = self.ctx.gpu
+        self.render_gpu.setEnabled(mode != "cpu" and bool(probe and probe.families()))
+        self.render_hint.setText(tr(RENDER_HINTS.get(mode, "")))
+
     def _sync_theme(self, theme: str) -> None:
         """Keep the combo in step with the sidebar switch / “Restaurar padrão”."""
         i = self.theme.findData(theme)
@@ -191,6 +262,9 @@ class SettingsPage(QWidget):
         cfg.concurrent_fragments = self.frags.value()
         cfg.playlist_folder = self.playlist_folder.isChecked()
         cfg.sniffer_browser = self.sniff_browser.currentData()
+        cfg.render_mode = self.render_mode.currentData() or "auto"
+        if self.ctx.gpu is not None:  # still detecting: the list is incomplete, keep the saved choice
+            cfg.render_gpu = self.render_gpu.currentData() or "auto"
         new_lang = self.language.currentData()
         lang_changed = new_lang != language()
         cfg.language = new_lang

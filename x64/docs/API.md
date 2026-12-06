@@ -46,15 +46,24 @@ FFmpeg command line(s) for one conversion plus the output path and any non-block
 How the scan type is handled in one conversion.
 
 
-### `build_convert(src: Path, out_dir: Path, s: ConvertSettings, info: MediaInfo | None = None, caps: Capabilities | None = None, ffmpeg: str = ffmpeg, passlog: str | None = None) -> BuildResult`
+### `build_convert(src: Path, out_dir: Path, s: ConvertSettings, info: MediaInfo | None = None, caps: Capabilities | None = None, ffmpeg: str = ffmpeg, passlog: str | None = None, render: RenderPolicy | None = None) -> BuildResult`
 
 Translate :class:`ConvertSettings` into FFmpeg command(s) for ``src`` → ``out_dir``.
 
+``render`` (GPU / CPU / automatic, from Settings) may send the video to a GPU encoder; ``None`` = CPU.
 Raises :class:`BuildError` when the combination cannot be encoded with this FFmpeg.
 
 ### `effective_duration(s: ConvertSettings, info: MediaInfo | None) -> float`
 
 Output duration in seconds (for progress), honouring trim settings.
+
+### `gpu_choice(s: ConvertSettings, render: RenderPolicy | None, codec: VideoCodec, mode: str, chroma: str, depth: int, model: str, alpha: bool, interlaced: bool, warnings: list[str]) -> HwChoice | None`
+
+GPU encoder for this encode, or ``None`` for the CPU.
+
+The GPU is used only when it produces exactly what was asked (4:2:0, no alpha, progressive, a bit depth the
+GPU really encodes, constant quality or bitrate): it never silently lowers the output. In “GPU” mode the reason
+for falling back to the CPU is reported as a warning.
 
 ### `output_extension(s: ConvertSettings) -> str`
 
@@ -119,9 +128,12 @@ Run FFmpeg conversions with progress reporting and cancellation.
 FFmpeg exited with an error; the message holds the last lines FFmpeg printed.
 
 
-### `convert_file(job: Job, src: Path, out_dir: Path, settings: ConvertSettings, ffmpeg: Path, caps: Capabilities | None, progress_scale: tuple[float, float] = (0.0, 1.0), info: MediaInfo | None = None) -> Path`
+### `convert_file(job: Job, src: Path, out_dir: Path, settings: ConvertSettings, ffmpeg: Path, caps: Capabilities | None, progress_scale: tuple[float, float] = (0.0, 1.0), info: MediaInfo | None = None, render: RenderPolicy | None = None) -> Path`
 
 Convert one file inside a job; ``progress_scale`` maps progress into a sub-range of the job.
+
+``render`` (Settings → Renderização) may encode the video on the GPU; if the GPU encode fails (driver error, no
+free encoder session...) the same conversion runs again on the CPU.
 
 ### `run_commands(result: BuildResult, duration: float, on_progress: Callable[[float, str], None], cancel: threading.Event, paused: Callable[[], bool] | None = None) -> None`
 
@@ -253,12 +265,13 @@ True when a link points to a playlist / album / set (or carries a ``list=`` para
 
 DRM system named by an HLS / DASH manifest (``Widevine``, ``PlayReady``, ``FairPlay``, ``DRM``) or ``""``.
 
-### `mp4_compat_args(video_codec: str, audio_codec: str, has_audio: bool, fps: float, remux: bool = False) -> list[str] | None`
+### `mp4_compat_args(video_codec: str, audio_codec: str, has_audio: bool, fps: float, remux: bool = False, gpu: hwaccel.HwChoice | None = None) -> list[str] | None`
 
 FFmpeg arguments that make an editor-friendly MP4; ``None`` when nothing needs doing.
 
 ``remux``: the input is not an MP4 yet (a single-file download yt-dlp did not merge), so it is rewritten even
-when its codecs are already fine.
+when its codecs are already fine. ``gpu``: encode the H.264 on this GPU encoder instead of libx264 (its
+global options, see :func:`hwaccel.pre_input_args`, go before ``-i``).
 
 ### `release_names(names: list[str]) -> None`
 
@@ -398,6 +411,82 @@ Run a command capturing text output without flashing a console window on Windows
 ### `suspend_process(proc: subprocess.Popen) -> None`
 
 Freeze a running process (used to pause FFmpeg).
+
+## `iris_transcode.core.hwaccel`
+
+GPU (hardware) video encoding: which encoders really work on this computer, and how to drive them.
+
+FFmpeg builds list every vendor's GPU encoders whether or not that hardware / driver is present, so a listed
+encoder proves nothing. :func:`detect` runs a tiny real test encode per encoder and bit depth and keeps only what
+works; the result is cached per FFmpeg version + GPU/driver fingerprint, so it only runs again when one changes.
+
+Only *encoding* moves to the GPU: decoding and every filter (scaling, colour, tone mapping, deinterlacing) stay on
+the CPU, so all the existing options keep working exactly as before.
+
+### class `HwChoice`
+
+The GPU encoder picked for one encode.
+
+- **`label`** (propriedade) — Short text for the queue, e.g. ``GPU · AMD AMF``.
+
+### class `HwFamily`
+
+One GPU encoding API (a vendor SDK or an OS framework) and its encoder per codec.
+
+
+### class `HwProbe`
+
+What works on this computer: GPU encoders with their bit depths, plus the GPUs found.
+
+- **`codecs_of(family: HwFamily) -> list[str]`** (método) — Codec keys this family can encode here (e.g. ``["h264", "hevc"]``).
+- **`families() -> list[HwFamily]`** (método) — Families with at least one working encoder, in priority order.
+- **`summary() -> str`** (método) — ``H.264, HEVC (AMD AMF) · H.264 (Media Foundation)`` — empty when nothing works.
+
+### class `RenderPolicy`
+
+``mode``: auto | gpu | cpu; ``family``: preferred GPU family key or ``"auto"``; ``probe``: detection result.
+
+- **`choose(codec: str, depth: int, speed: str = medium) -> tuple[HwChoice | None, str]`** (método) — GPU encoder for ``codec`` at ``depth`` bits, or ``(None, reason)`` to encode on the CPU.
+
+### `detect(caps: Capabilities, force: bool = False) -> HwProbe`
+
+Find the GPU encoders that really work (cached; ``force`` runs the tests again).
+
+### `encoder_args(choice: HwChoice, mode: str, quality: int, kbps: int, speed: str) -> list[str]`
+
+``-c:v <encoder>`` plus rate control and speed preset.
+
+### `family_of(encoder: str) -> HwFamily | None`
+
+The GPU family of an FFmpeg encoder name (``None`` for CPU encoders).
+
+### `filter_tail(choice: HwChoice) -> list[str]`
+
+Filters appended after ``format=nv12|p010le`` (VA-API: move the frames to the GPU).
+
+### `gpu_fingerprint() -> tuple[list[str], str]`
+
+(readable GPU names, fingerprint of adapters + drivers) — a driver update changes the fingerprint.
+
+### `linux_render_nodes() -> list[tuple[str, str, str]]`
+
+(``/dev/dri/renderD*``, readable name, kernel driver) of every GPU render node.
+
+### `pix_fmt(depth: int) -> str`
+
+Pixel format the GPU encoders take from system memory.
+
+### `pre_input_args(choice: HwChoice) -> list[str]`
+
+Global options placed before ``-i`` (VA-API needs a device to upload frames to).
+
+### `rate_args(choice: HwChoice, mode: str, quality: int, kbps: int) -> list[str]`
+
+Rate control: ``crf`` (constant quality, CRF-like ``quality``), ``vbr`` or ``cbr`` (``kbps``).
+
+### `speed_args(choice: HwChoice, level: str) -> list[str]`
+
+The common 5-step speed scale (fastest … slowest) as the encoder's own preset.
 
 ## `iris_transcode.core.jobs`
 
@@ -819,7 +908,9 @@ Shared application state for the UI (config, FFmpeg, job queue).
 State shared by all pages: configuration, FFmpeg location/capabilities and the job queue.
 
 - **`output_dir`** (propriedade) — Default output folder.
+- **`redetect_gpu() -> None`** (método) — Run the GPU encoder tests again (Settings → “Detectar novamente”, e.g. after a driver update).
 - **`refresh_ffmpeg() -> None`** (método) — Locate FFmpeg again and detect its capabilities in the background.
+- **`render_policy() -> RenderPolicy`** (método) — Where to encode video, from Settings → Renderização plus what was detected (CPU until detection ends).
 - **`save() -> None`** (método) — Save the configuration and apply it (queue limit...).
 - **`set_theme(theme: str) -> None`** (método) — Switch light/dark, save it right away and tell the window (stylesheet + painted parts).
 - **`submit(job: Job) -> Job`** (método) — Queue a job.
