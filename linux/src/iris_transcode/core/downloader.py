@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ..i18n import tr
+from . import hwaccel
 from .errors import AppError, classify_text
 from .jobs import Cancelled, Job
 from .paths import data_dir, find_bundled
@@ -222,6 +223,7 @@ class DownloadOptions:
     playlist_items: str = ""  # yt-dlp "playlist_items" (e.g. "2,4"): only these entries of a post / playlist
     media_items: list[dict[str, Any]] = field(default_factory=list)  # chosen media of a post (images / carousel)
     direct: bool = False  # the URL is the stream itself (HLS/DASH manifest or media file found in the browser)
+    render: hwaccel.RenderPolicy | None = None  # Settings → Renderização: GPU for the editor-friendly H.264 step
 
 
 def clean(text: str) -> str:
@@ -680,11 +682,12 @@ def standard_fps(fps: float) -> str:
 
 
 def mp4_compat_args(video_codec: str, audio_codec: str, has_audio: bool, fps: float,
-                    remux: bool = False) -> list[str] | None:
+                    remux: bool = False, gpu: hwaccel.HwChoice | None = None) -> list[str] | None:
     """FFmpeg arguments that make an editor-friendly MP4; ``None`` when nothing needs doing.
 
     ``remux``: the input is not an MP4 yet (a single-file download yt-dlp did not merge), so it is rewritten even
-    when its codecs are already fine.
+    when its codecs are already fine. ``gpu``: encode the H.264 on this GPU encoder instead of libx264 (its
+    global options, see :func:`hwaccel.pre_input_args`, go before ``-i``).
     """
     fix_video = video_codec not in MP4_VIDEO_OK
     fix_audio = has_audio and audio_codec not in MP4_AUDIO_OK
@@ -693,8 +696,13 @@ def mp4_compat_args(video_codec: str, audio_codec: str, has_audio: bool, fps: fl
     args = ["-map", "0:v:0", "-map", "0:a?", "-map_metadata", "0", "-map_chapters", "0"]
     if fix_video:
         # VP9 / AV1 / VP8 from the web: H.264 8-bit 4:2:0 at a constant frame rate (editors expect CFR)
-        args += ["-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
-                 "-profile:v", "high", "-fps_mode", "cfr", "-r", standard_fps(fps)]
+        if gpu:
+            args += hwaccel.encoder_args(gpu, "crf", 17, 0, "medium")
+            args += ["-vf", ",".join([f"format={hwaccel.pix_fmt(8)}", *hwaccel.filter_tail(gpu)])]
+            args += [] if gpu.family.key == "mf" else ["-profile:v", "high"]
+        else:
+            args += ["-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-profile:v", "high"]
+        args += ["-fps_mode", "cfr", "-r", standard_fps(fps)]
     else:
         args += ["-c:v", "copy"]
     args += ["-c:a", "aac", "-b:a", "320k"] if fix_audio else ["-c:a", "copy"]
@@ -703,9 +711,10 @@ def mp4_compat_args(video_codec: str, audio_codec: str, has_audio: bool, fps: fl
 
 class Mp4CompatPP(PostProcessor):  # type: ignore[misc,valid-type]
     """yt-dlp post-processor: converts the codecs a video editor cannot decode (VP9/AV1, Opus...) in an MP4."""
-    def __init__(self, downloader, ffmpeg: Path, job: Job | None, scale: tuple[float, float] = (0.0, 1.0)) -> None:  # noqa: ANN001
+    def __init__(self, downloader, ffmpeg: Path, job: Job | None, scale: tuple[float, float] = (0.0, 1.0),  # noqa: ANN001
+                 render: hwaccel.RenderPolicy | None = None) -> None:
         super().__init__(downloader)
-        self.ffmpeg, self.job, self.scale = ffmpeg, job, scale
+        self.ffmpeg, self.job, self.scale, self.render = ffmpeg, job, scale, render
 
     def run(self, info: dict[str, Any]):  # noqa: ANN201
         from .builder import BuildResult
@@ -717,16 +726,29 @@ class Mp4CompatPP(PostProcessor):  # type: ignore[misc,valid-type]
         if media is None or not media.has_video or media.is_image:
             return [], info
         out = src.with_suffix(".mp4")
+        video = media.video_codec not in MP4_VIDEO_OK
+        gpu = self.render.choose("h264", 8)[0] if self.render and video else None
         args = mp4_compat_args(media.video_codec, media.audio_codec, media.has_audio, media.fps, remux=out != src)
         if args is None:
             return [], info
         tmp = out.with_name(f"{out.stem}.iris-transcode-tmp.mp4")
-        cmd = [str(self.ffmpeg), "-hide_banner", "-nostdin", "-y", "-i", str(src), *args,
-               "-progress", "pipe:1", "-nostats", str(tmp)]
+
+        def command(choice: hwaccel.HwChoice | None) -> list[str]:
+            a = mp4_compat_args(media.video_codec, media.audio_codec, media.has_audio, media.fps, remux=out != src, gpu=choice)
+            pre = hwaccel.pre_input_args(choice) if choice else []
+            return [str(self.ffmpeg), "-hide_banner", "-nostdin", "-y", *pre, "-i", str(src), *(a or []),
+                    "-progress", "pipe:1", "-nostats", str(tmp)]
+
         job, (lo, hi) = self.job, self.scale
-        video = media.video_codec not in MP4_VIDEO_OK
-        if job:
+
+        def announce(choice: hwaccel.HwChoice | None, note: str = "") -> None:
+            if not job:
+                return
             msg = tr("Convertendo para H.264 (compatível com editores)") if video else tr("Convertendo áudio ({f})", f="AAC")
+            if choice:
+                msg += f" ({choice.label})"
+            if note:
+                msg += " — " + note
             job.update(progress=lo, message=msg, speed="", eta="")
 
         def on_progress(frac: float, speed: str) -> None:
@@ -734,9 +756,17 @@ class Mp4CompatPP(PostProcessor):  # type: ignore[misc,valid-type]
                 job.update(progress=lo + (hi - lo) * frac, speed=speed)
 
         cancel = job.cancel_event if job else threading.Event()
+        duration = float(info.get("duration") or media.duration or 0)
+        paused = job.is_paused if job else None
+        announce(gpu)
         try:
-            run_commands(BuildResult([cmd], tmp), float(info.get("duration") or media.duration or 0), on_progress,
-                         cancel, job.is_paused if job else None)
+            try:
+                run_commands(BuildResult([command(gpu)], tmp), duration, on_progress, cancel, paused)
+            except ConvertError:
+                if gpu is None or cancel.is_set():
+                    raise
+                announce(None, tr("a GPU falhou; refazendo na CPU"))
+                run_commands(BuildResult([command(None)], tmp), duration, on_progress, cancel, paused)
         except ConvertError as exc:
             last = str(exc).splitlines()[-1] if str(exc) else ""
             raise DownloadError(tr("Falha ao converter para MP4 compatível: {e}", e=last)) from exc
@@ -993,7 +1023,7 @@ def _download_ytdlp(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale:
                 elif key == MP4_COMPAT_PP_KEY:
                     if not ffmpeg:
                         continue  # no FFmpeg: yt-dlp cannot merge either, the single-file fallback is used as-is
-                    pp = Mp4CompatPP(ydl, ffmpeg, job, scale=(lo, hi))
+                    pp = Mp4CompatPP(ydl, ffmpeg, job, scale=(lo, hi), render=opts.render)
                 else:
                     pp = get_postprocessor(key)(ydl, **pp_def)
                 ydl.add_post_processor(pp, when=when)
