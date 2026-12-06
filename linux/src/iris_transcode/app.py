@@ -49,7 +49,13 @@ def self_test() -> int:
     lines.append(f"ffmpeg: {ff or 'NÃO encontrado'}")
     if ff:
         lines.append(f"ffprobe: {ffmpeg.ffprobe_for(ff) or 'NÃO encontrado'}")
-        lines.append(f"versão: {ffmpeg.Capabilities.detect(ff).version}")
+        caps = ffmpeg.Capabilities.detect(ff)
+        lines.append(f"versão: {caps.version}")
+        from .core import hwaccel
+
+        gpu = hwaccel.detect(caps, force=True)
+        lines.append(f"placa de vídeo: {', '.join(gpu.gpus) or 'não identificada'}")
+        lines.append(f"codificadores de GPU: {gpu.summary() or 'nenhum (CPU)'}")
     lines += downloader.diagnostics()
     url = os.environ.get("IRIS_TRANSCODE_SELFTEST_URL")
     if url:  # optional online check: analyse a real URL inside the frozen app

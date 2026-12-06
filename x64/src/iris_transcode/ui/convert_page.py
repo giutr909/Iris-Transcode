@@ -44,7 +44,7 @@ def make_convert_job(ctx: AppContext, src: Path, out_dir: Path, settings: Conver
     def run(job: Job) -> Path:
         if not ctx.ffmpeg:
             raise RuntimeError(tr("FFmpeg não encontrado. Configure em Configurações."))
-        return convert_file(job, src, out_dir, settings, ctx.ffmpeg, ctx.caps)
+        return convert_file(job, src, out_dir, settings, ctx.ffmpeg, ctx.caps, render=ctx.render_policy())
 
     return Job("convert", src.name, run, source=str(src), encoder=settings_summary(settings))
 

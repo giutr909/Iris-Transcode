@@ -1,12 +1,12 @@
 # Iris Transcode — Linux edition
 
 Iris Transcode for **Ubuntu 22.04+ and Debian 12+ (64-bit)** and their derivatives, ported from the Windows x64
-0.3.3 code. Same features and interface: download from social media, video sites, HLS/DASH streams and direct links
+code. Same features and interface: download from social media, video sites, HLS/DASH streams and direct links
 (yt-dlp), and convert to editing and delivery formats (FFmpeg). PySide6 / Qt 6, Python ≥ 3.11. Works on X11 and
 Wayland.
 
-The Linux edition has its own version line, starting at **0.1.0**. It is an independent copy of the source: changes
-here never touch the Windows editions in `../x64` and `../x86`.
+Since **1.0.0** the Linux and Windows x64 editions share one version number. The source is an independent copy:
+changes here never touch the Windows editions in `../x64` and `../x86`.
 
 See the [main README](../README.md) for the feature overview, and the user guides in [docs/](docs/USER_GUIDE.md)
 ([pt-BR](docs/GUIA_DO_USUARIO.md)).
@@ -14,12 +14,12 @@ See the [main README](../README.md) for the feature overview, and the user guide
 ## Install
 
 ```bash
-sudo apt install ./iris-transcode_0.1.0_amd64.deb      # Ubuntu / Debian (or double-click the file)
+sudo apt install ./iris-transcode_1.0.0_amd64.deb      # Ubuntu / Debian (or double-click the file)
 iris-transcode                                         # or open "Iris Transcode" from the applications menu
 sudo apt remove iris-transcode                         # uninstall (settings in ~/.config/Iris Transcode are kept)
 ```
 
-Portable, any glibc ≥ 2.35 distribution: extract `IrisTranscode-0.1.0-linux-x64.tar.gz`, run
+Portable, any glibc ≥ 2.35 distribution: extract `IrisTranscode-1.0.0-linux-x64.tar.gz`, run
 `IrisTranscode/IrisTranscode`, and optionally `IrisTranscode/install-portable.sh` to add a menu entry for your user.
 
 FFmpeg, FFprobe and Deno (JavaScript runtime needed by some sites) are bundled in `/opt/iris-transcode/bin`.
@@ -53,11 +53,11 @@ What changed compared with the Windows code: [docs/ARCHITECTURE.md](docs/ARCHITE
 
 ## Edição Linux (pt-BR)
 
-Iris Transcode para **Ubuntu 22.04+ e Debian 12+ (64 bits)** e derivados, portado do código Windows x64 0.3.3, com os
-mesmos recursos e a mesma interface. Funciona em X11 e Wayland. A edição Linux tem numeração própria, começando em
-**0.1.0**, e é uma cópia independente do código: nada aqui altera as edições Windows.
+Iris Transcode para **Ubuntu 22.04+ e Debian 12+ (64 bits)** e derivados, portado do código Windows x64, com os
+mesmos recursos e a mesma interface. Funciona em X11 e Wayland. Desde a **1.0.0** as edições Linux e Windows x64 têm a
+mesma numeração de versão; o código é uma cópia independente: nada aqui altera as edições Windows.
 
-**Instalar:** `sudo apt install ./iris-transcode_0.1.0_amd64.deb` (ou dois cliques no arquivo) e abra
+**Instalar:** `sudo apt install ./iris-transcode_1.0.0_amd64.deb` (ou dois cliques no arquivo) e abra
 **Iris Transcode** no menu. **Desinstalar:** `sudo apt remove iris-transcode`.
 
 **Compilar:** `python scripts/docker_build.py` (Docker, funciona também no Windows) gera o `.deb` e o `.tar.gz` em
