@@ -49,7 +49,12 @@ def self_test() -> int:
         lines.append(f"placa de vídeo: {', '.join(gpu.gpus) or 'não identificada'}")
         lines.append(f"codificadores de GPU: {gpu.summary() or 'nenhum (CPU)'}")
     lines += downloader.diagnostics()
-    url = os.environ.get("IRIS_TRANSCODE_SELFTEST_URL")
+    from .core.paths import is_frozen
+
+    if is_frozen() and downloader.playwright_node() is None:  # YouTube needs it; the build ships no other
+        ok = False
+        lines.append("FALHA: Node.js do Playwright não encontrado (runtime JavaScript do YouTube)")
+    url =os.environ.get("IRIS_TRANSCODE_SELFTEST_URL")
     if url:  # optional online check: analyse a real URL inside the frozen app
         import time
         import traceback

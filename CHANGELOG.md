@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+- Windows x64: **smaller install — about 385 MB instead of 518 MB** (installer about 117 MB instead of 156 MB).
+  Nothing changes in features: YouTube now uses the JavaScript runtime that already comes with the browser
+  sniffer instead of a second, separate one, and unused interface libraries (software OpenGL, network/TLS modules
+  and translations of the interface toolkit) are no longer shipped. Updating over an older version removes the
+  files that are no longer needed.
+
 ## 1.0.0
 First major release. **Windows x64 and Linux now share one version number** (the Linux edition jumps from 0.1.0
 to 1.0.0).
