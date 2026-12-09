@@ -81,9 +81,9 @@ Windows x64; desde a **1.0.0** as edições x64 e Linux têm uma única numeraç
 | **Memória RAM** | 8 GB | 8 GB | 8 GB |
 | **GPU (opcional)** | Placa de vídeo com codificador de vídeo por hardware e driver atualizado, para codificar mais rápido (Configurações → Renderização) | Igual | Igual |
 | **Python** | Não precisa (embutido) | Não precisa (embutido) | Python ≥ 3.10, 64 bits, com `pip` |
-| **FFmpeg / Deno** | Embutidos | Embutidos | Baixados pelo `scripts/build.py` (ou FFmpeg no `PATH` / em `./bin` só para rodar) |
+| **FFmpeg / runtime JavaScript** | Embutidos (o runtime JS é o Node.js do Playwright) | Embutidos | FFmpeg baixado pelo `scripts/build.py` (ou no `PATH` / em `./bin` só para rodar); o Node.js vem com o pacote `playwright` |
 | **Ferramentas extras** | — | — | `pip install -e . "pyinstaller>=6" pillow`; [Inno Setup 6](https://jrsoftware.org/isinfo.php) só para gerar o `setup.exe` (sem ele sai apenas o zip) |
-| **Internet** | Para baixar vídeos (converter arquivos locais funciona offline) | Idem | Também durante a compilação (pip e downloads do FFmpeg e do Deno) |
+| **Internet** | Para baixar vídeos (converter arquivos locais funciona offline) | Idem | Também durante a compilação (pip e download do FFmpeg) |
 
 Opcional, em todos os casos: um **navegador baseado em Chromium** instalado (os compatíveis aparecem em Configurações), para usar a *busca no navegador*; um navegador com sessão iniciada se quiser repassar os cookies dele aos downloads.
 
@@ -121,7 +121,7 @@ antigos e tem estas limitações em relação a ela:
 | Interface | Qt 6 (PySide6) | Qt 5.15 (PyQt5) — mesmas telas e opções |
 | Encoders SVT-AV1 e VVC/H.266 | ✅ | ❌ Não existem em 32 bits; o app os desabilita. O AV1 continua disponível pelo libaom, mas bem mais lento (104 s contra 1,6 s no mesmo vídeo de teste) |
 | Busca no navegador | ✅ | ❌ Escondida — o Playwright não tem versão 32 bits |
-| Deno (runtime JavaScript exigido por alguns sites de vídeo) | ✅ Embutido | ❌ Não existe para Windows 32 bits. O yt-dlp usa o Node.js se estiver instalado; sem ele, alguns vídeos podem falhar ou aparecer com menos formatos |
+| Runtime JavaScript exigido por alguns sites de vídeo | ✅ Embutido (Node.js, compartilhado com a busca no navegador) | ❌ Não existe para Windows 32 bits. O yt-dlp usa o Node.js se estiver instalado; sem ele, alguns vídeos podem falhar ou aparecer com menos formatos |
 | Licença do app empacotado | Código MIT + Qt LGPL | Código MIT, mas o executável é distribuído sob **GPL v3** (o PyQt5 é GPL) |
 | Requisito extra | — | No Windows 8.1, é preciso o Universal C Runtime (KB2999226) |
 | Testado em | Windows 10/11 64 bits | Só Windows 11 64 bits — **ainda não testado num Windows 8.1 ou Windows 10 32 bits de verdade** |
@@ -133,7 +133,7 @@ integração com o sistema está descrita em [Edição Linux](#edição-linux).
 
 ## Download (executável pronto)
 
-Baixe em [Releases](https://github.com/giutr909/Iris-Transcode/releases) — não precisa instalar Python; o FFmpeg e o Deno já vêm embutidos.
+Baixe em [Releases](https://github.com/giutr909/Iris-Transcode/releases) — não precisa instalar Python; o FFmpeg e um runtime JavaScript já vêm embutidos.
 
 | Sistema | Situação | Arquivo |
 |---|---|---|
@@ -158,7 +158,7 @@ sudo apt remove iris-transcode                      # desinstalar (as configura�
 
 - **Portátil:** extraia o `.tar.gz`, execute `IrisTranscode/IrisTranscode` e, se quiser, rode
   `IrisTranscode/install-portable.sh` para criar uma entrada no menu do seu usuário (sem root).
-- FFmpeg, FFprobe e Deno vêm embutidos. A *busca no navegador* usa um navegador baseado em Chromium já instalado
+- FFmpeg, FFprobe e um runtime JavaScript (Node.js, compartilhado com a busca no navegador) vêm embutidos. A *busca no navegador* usa um navegador baseado em Chromium já instalado
   (pacote da distribuição ou snap).
 - Funciona em X11 e Wayland. A bandeja do sistema é usada quando o desktop oferece uma. Os cookies do navegador são
   lidos pelo chaveiro do desktop.
@@ -177,7 +177,7 @@ pip install -e . "pyinstaller>=6" pillow
 python scripts/build.py          # resultado em ./release
 ```
 
-O script baixa FFmpeg (build GPL completo do BtbN) e Deno com verificação SHA-256, roda o PyInstaller ([x64/packaging/iris-transcode.spec](x64/packaging/iris-transcode.spec)), testa o executável (`IrisTranscode --self-test`) e empacota para o sistema atual: instalador Inno Setup + zip no Windows (o único alvo testado até agora). Os alvos `.deb` + `.tar.gz` (Linux) e `.dmg` (macOS) deste script existem, mas são **experimentais e não testados**; os pacotes Linux publicados são gerados a partir de [`linux/`](linux) (`python linux/scripts/docker_build.py`); no macOS o FFmpeg não é baixado — use `--ffmpeg-dir` ou o app usará o `ffmpeg` do Homebrew. Cada sistema precisa ser compilado nele mesmo — o workflow [release.yml](.github/workflows/release.yml) roda o build nos três ao publicar uma tag `v*` (ou manualmente em *Actions → Release → Run workflow*).
+O script baixa FFmpeg (build GPL completo do BtbN) com verificação SHA-256 (o Deno só com `--with-deno`; por padrão o yt-dlp usa o Node.js do Playwright), roda o PyInstaller ([x64/packaging/iris-transcode.spec](x64/packaging/iris-transcode.spec)), testa o executável (`IrisTranscode --self-test`) e empacota para o sistema atual: instalador Inno Setup + zip no Windows (o único alvo testado até agora). Os alvos `.deb` + `.tar.gz` (Linux) e `.dmg` (macOS) deste script existem, mas são **experimentais e não testados**; os pacotes Linux publicados são gerados a partir de [`linux/`](linux) (`python linux/scripts/docker_build.py`); no macOS o FFmpeg não é baixado — use `--ffmpeg-dir` ou o app usará o `ffmpeg` do Homebrew. Cada sistema precisa ser compilado nele mesmo — o workflow [release.yml](.github/workflows/release.yml) roda o build nos três ao publicar uma tag `v*` (ou manualmente em *Actions → Release → Run workflow*).
 
 ## Instalação a partir do código
 
@@ -190,12 +190,12 @@ Requisitos: Python ≥ 3.10 e FFmpeg (no `PATH` ou em `x64/bin`). Linux: `sudo a
 git clone https://github.com/giutr909/Iris-Transcode && cd Iris-Transcode/x64
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e .
-python scripts/build.py --tools-only                       # Windows: baixa FFmpeg + Deno em x64/bin
+python scripts/build.py --tools-only                       # Windows: baixa o FFmpeg em x64/bin
 iris-transcode                                             # ou: python -m iris_transcode
 ```
 
 > **Windows — FFmpeg para rodar pelo código:** rode `python scripts/build.py --tools-only` **dentro de `x64/`**. Ele
-> baixa o mesmo FFmpeg completo e o Deno que vêm no executável (com verificação SHA-256) para `x64/bin`, onde o app
+> baixa o mesmo FFmpeg completo que vem no executável (com verificação SHA-256) para `x64/bin`, onde o app
 > os encontra. A pasta `x64/bin` não fica no Git (os arquivos são grandes demais), então rode o comando de novo depois
 > de clonar o repositório, de trocar para uma branch em que a pasta não exista ou para atualizar o FFmpeg
 > (`--refresh-tools`). Sem ela, o app usa um FFmpeg do `PATH`, se houver. O executável compilado não precisa disso —

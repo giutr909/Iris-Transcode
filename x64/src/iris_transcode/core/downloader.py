@@ -1096,14 +1096,35 @@ def stream_drm(url: str, ydl_opts: dict[str, Any] | None = None) -> str:
         return ""
 
 
+def playwright_node() -> Path | None:
+    """The Node.js runtime shipped inside Playwright's driver (always present: Playwright is a core dependency).
+
+    Reusing it for yt-dlp avoids bundling a second JavaScript runtime (~100 MB).
+    """
+    try:
+        from playwright._impl._driver import compute_driver_executable
+
+        node = Path(compute_driver_executable()[0])
+    except Exception:  # noqa: BLE001 - Playwright missing or its private API changed
+        return None
+    return node if node.is_file() else None
+
+
 def js_runtimes() -> dict[str, dict[str, str]]:
-    """JavaScript runtimes for yt-dlp (needed by YouTube): the bundled Deno first, then any on PATH."""
+    """JavaScript runtimes for yt-dlp (needed by YouTube).
+
+    A bundled Deno (older builds) first, then Deno on PATH, then the Node.js inside Playwright (what the
+    standalone builds rely on — yt-dlp needs Node >= 22, Playwright ships a recent one), then any other on PATH.
+    """
     out: dict[str, dict[str, str]] = {}
     deno = find_bundled("deno")
     if deno:
         out["deno"] = {"path": str(deno)}
     elif shutil.which("deno"):
         out["deno"] = {}
+    node = playwright_node()
+    if node:
+        out["node"] = {"path": str(node)}
     for name in ("deno", "node", "bun"):
         if name in out:
             continue

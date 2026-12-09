@@ -46,6 +46,12 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
+[InstallDelete]
+; Upgrades: clear program files a previous version shipped but this one no longer does (Deno, unused Qt DLLs...).
+; _internal is fully reinstalled below; user settings live in %APPDATA%, never here.
+Type: filesandordirs; Name: "{app}\_internal"
+Type: files; Name: "{app}\bin\deno.exe"
+
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 

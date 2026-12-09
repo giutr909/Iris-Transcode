@@ -11,15 +11,12 @@ FFmpeg / FFprobe (bin/ffmpeg, bin/ffprobe and their DLLs)
   Source code: https://ffmpeg.org/download.html and https://github.com/BtbN/FFmpeg-Builds
   FFmpeg runs as a separate process; Iris Transcode does not link against it.
 
-Deno (bin/deno) — JavaScript runtime used by yt-dlp for YouTube
-  https://deno.com — MIT License.
-
 yt-dlp — https://github.com/yt-dlp/yt-dlp — The Unlicense.
 yt-dlp-ejs — https://github.com/yt-dlp/ejs — The Unlicense / ISC (see package metadata).
 Qt 6 / PySide6 — https://www.qt.io — GNU LGPL v3. Qt libraries are shipped as replaceable
   shared libraries; source: https://download.qt.io/official_releases/qt/
 Playwright for Python (browser sniffer) — https://github.com/microsoft/playwright-python — Apache 2.0.
-  Includes Node.js (MIT) as its driver runtime.
+  Includes Node.js (MIT) as its driver runtime; yt-dlp also uses it as its JavaScript runtime (YouTube).
 Python — https://www.python.org — PSF License.
 Plus Jakarta Sans (interface font) — https://github.com/tokotype/PlusJakartaSans — SIL Open Font License 1.1
   (iris_transcode/assets/fonts/OFL-PlusJakartaSans.txt).
