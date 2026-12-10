@@ -8,7 +8,7 @@ See the [main README](../README.md) for features, requirements and downloads.
 
 ```bash
 pip install -e .                                  # install the app from source
-python scripts/build.py --tools-only              # Windows: FFmpeg + Deno into ./bin (needed to run from source)
+python scripts/build.py --tools-only              # Windows: FFmpeg into ./bin (needed to run from source)
 iris-transcode                                    # run from source
 pip install -e . "pyinstaller>=6" pillow
 python scripts/build.py                           # installer + zip in ./release

@@ -1,6 +1,6 @@
 """Build the standalone Iris Transcode app and its installers for the current OS.
 
-    python scripts/build.py                 # app + bundled FFmpeg/Deno + installers
+    python scripts/build.py                 # app + bundled FFmpeg + installers
     python scripts/build.py --no-installer  # just the portable folder/archive
     python scripts/build.py --ffmpeg-dir /path/with/ffmpeg   # bundle your own FFmpeg (required to bundle on macOS)
 
@@ -163,9 +163,14 @@ def prepare_tools(args: argparse.Namespace) -> Path:
             log(f"FFmpeg copiado de {src}")
         elif not (tools / f"ffmpeg{EXE}").is_file():
             fetch_ffmpeg(tools, tmp)
-        if not args.no_deno and not (tools / f"deno{EXE}").is_file():
+        if args.with_deno and not (tools / f"deno{EXE}").is_file():
             fetch_deno(tools, tmp)
     return tools
+
+
+def wanted_tools(tools: Path, args: argparse.Namespace) -> list[Path]:
+    """Files of the tools cache to ship. Deno only on request: yt-dlp uses the Node.js inside Playwright."""
+    return [f for f in tools.iterdir() if args.with_deno or not f.name.lower().startswith("deno")]
 
 
 # ------------------------------------------------------------------------------------------- build --
@@ -188,10 +193,10 @@ def exe_dir(app: Path) -> Path:
     return app / "Contents" / "MacOS" if IS_MAC else app
 
 
-def install_tools(app: Path, tools: Path) -> None:
+def install_tools(app: Path, files: list[Path]) -> None:
     dest = exe_dir(app) / "bin"
     dest.mkdir(parents=True, exist_ok=True)
-    for f in tools.iterdir():
+    for f in files:
         shutil.copy2(f, dest / f.name)
     docs = app / "Contents" / "Resources" if IS_MAC else app
     shutil.copy2(ROOT.parent / "LICENSE", docs / "LICENSE.txt")
@@ -299,11 +304,13 @@ def package_linux(app: Path, installer: bool) -> list[Path]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--no-installer", action="store_true", help="não gerar instalador (.exe setup/.dmg/.deb)")
-    ap.add_argument("--no-tools", action="store_true", help="não embutir FFmpeg/Deno")
-    ap.add_argument("--no-deno", action="store_true", help="não embutir Deno (runtime JS do YouTube)")
+    ap.add_argument("--no-tools", action="store_true", help="não embutir FFmpeg")
+    ap.add_argument("--with-deno", action="store_true",
+                    help="embutir também o Deno (~100 MB); por padrão o yt-dlp usa o Node.js do Playwright")
+    ap.add_argument("--no-deno", action="store_true", help=argparse.SUPPRESS)  # obsoleto: já é o padrão
     ap.add_argument("--ffmpeg-dir", help="pasta com ffmpeg/ffprobe a embutir em vez de baixar")
-    ap.add_argument("--refresh-tools", action="store_true", help="baixar FFmpeg/Deno novamente")
-    ap.add_argument("--tools-only", action="store_true", help="só baixar FFmpeg/Deno para ./bin (rodar pelo código-fonte)")
+    ap.add_argument("--refresh-tools", action="store_true", help="baixar FFmpeg (e Deno, se pedido) novamente")
+    ap.add_argument("--tools-only", action="store_true", help="só baixar FFmpeg para ./bin (rodar pelo código-fonte)")
     args = ap.parse_args()
 
     log(f"Iris Transcode {VERSION} — {sys.platform}/{ARCH} — Python {platform.python_version()}")
@@ -311,13 +318,13 @@ def main() -> int:
     if args.tools_only:  # for running from source: the app looks in <repo>/bin first
         dest = ROOT / "bin"
         dest.mkdir(exist_ok=True)
-        for f in tools.iterdir():
+        for f in wanted_tools(tools, args):
             shutil.copy2(f, dest / f.name)
-        log(f"FFmpeg/Deno copiados para {dest}")
+        log(f"ferramentas copiadas para {dest}")
         return 0
     app = pyinstaller()
     if tools:
-        install_tools(app, tools)
+        install_tools(app, wanted_tools(tools, args))
     smoke_test(app)
 
     RELEASE.mkdir(exist_ok=True)

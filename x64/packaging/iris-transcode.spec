@@ -44,9 +44,31 @@ a = Analysis(  # noqa: F821
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["tkinter", "pytest", "ruff", "IPython", "matplotlib", "numpy"],
+    excludes=["tkinter", "pytest", "ruff", "IPython", "matplotlib", "numpy", "PySide6.QtNetwork"],
     noarchive=False,
 )
+
+
+# --- size trimming: drop files the app never loads (it uses only QtCore/QtGui/QtWidgets) -------------
+def _unused(dest: str) -> bool:
+    d = dest.replace("\\", "/").lower()
+    name = d.rsplit("/", 1)[-1]
+    return (
+        name == "opengl32sw.dll"  # software OpenGL fallback (~20 MB): no OpenGL/QML in a Widgets app
+        or d.startswith("pyside6/translations/")  # Qt's own .qm files: the app has its own i18n, no QTranslator
+        or name in ("qt6network.dll", "libqt6network.so.6")  # QtNetwork is not used (excluded above)
+        or d.startswith(("pyside6/plugins/tls/", "pyside6/plugins/networkinformation/",
+                         "pyside6/qt/plugins/tls/", "pyside6/qt/plugins/networkinformation/"))
+        or d.startswith(("pyside6/plugins/generic/", "pyside6/qt/plugins/generic/"))  # TUIO touch (needs QtNetwork)
+        or name == "qdirect2d.dll"  # experimental platform plugin; Qt uses qwindows
+        or name in ("libssl-3-x64.dll", "libcrypto-3-x64.dll")  # Qt's OpenSSL (TLS plugin); Python has its own
+        or d.startswith("playwright/driver/package/types/")  # TypeScript declarations, never loaded
+    )
+
+
+a.binaries = [e for e in a.binaries if not _unused(e[0])]
+a.datas = [e for e in a.datas if not _unused(e[0])]
+
 pyz = PYZ(a.pure)  # noqa: F821
 
 exe = EXE(  # noqa: F821
