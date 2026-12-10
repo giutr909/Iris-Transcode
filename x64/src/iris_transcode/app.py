@@ -54,7 +54,7 @@ def self_test() -> int:
     if is_frozen() and downloader.playwright_node() is None:  # YouTube needs it; the build ships no other
         ok = False
         lines.append("FALHA: Node.js do Playwright não encontrado (runtime JavaScript do YouTube)")
-    url =os.environ.get("IRIS_TRANSCODE_SELFTEST_URL")
+    url = os.environ.get("IRIS_TRANSCODE_SELFTEST_URL")
     if url:  # optional online check: analyse a real URL inside the frozen app
         import time
         import traceback
