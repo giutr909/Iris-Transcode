@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.6
+- **Security hardening (Windows x64 & Linux)**:
+  - Sanitized direct FFmpeg `-headers` against CRLF injection and restricted direct FFmpeg downloads to `http`/`https` with `-protocol_whitelist http,https,tcp,tls,crypto`.
+  - Fixed Windows backslash (`\`), `$`, and `~` sanitization in `opts.filename` and blocked `.` / `..` playlist folder traversal in `UniqueNamePP`.
+  - Added `http`/`https` scheme validation, proxy support, and a 10 MB read cap to thumbnail loaders (`_fetch_thumb_bytes`).
+  - Redacted URL credentials and sensitive query tokens in error logs (including `job.title`), enforced `0o600` POSIX permissions on `config.json`, error logs, and cookie files (`sniffed-cookies.txt`, `cookies-*.txt`), and capped imported XML preset files at 2 MB.
+  - Fixed 2-pass `-passlogfile:v` cleanup in `converter.py` and guarded legacy `OldUninstaller()` HKCU lookup with `IsAdminInstallMode` in the Windows Inno Setup installer.
+  - Removed IDE metadata (`.vs/`) from Git tracking and added Dependabot monitoring (`.github/dependabot.yml`).
+
 ## 1.0.5
 - **Secure update checker (Windows x64 & Linux)**: automatic startup check and manual check under **Settings → Updates** using public **GitHub Releases** (zero tokens or secrets embedded in the app).
 - **Cryptographic verification (Ed25519 + SHA-256)**: *fail-closed* verification of `SHA256SUMS.json` signed with Ed25519 (RFC 8032, `SHA256SUMS.json.sig`), strict HTTPS transport (TLS ≥ 1.2 + GitHub host allowlist), anti-downgrade SemVer checks, and streaming SHA-256 + exact size validation of the downloaded installer before opening it.

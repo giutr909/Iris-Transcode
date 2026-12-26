@@ -1,3 +1,3 @@
 """Iris Transcode — open-source video downloader and converter."""
 
-__version__ = "1.0.5"
+__version__ = "1.0.6"

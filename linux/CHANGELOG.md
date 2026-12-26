@@ -3,6 +3,14 @@
 From 1.0.0 on, the Linux and Windows x64 editions share one version number. For the history of the shared
 features see the [main changelog](../CHANGELOG.md).
 
+## 1.0.6
+- **Security hardening**:
+  - Sanitized direct FFmpeg `-headers` against CRLF injection and restricted direct FFmpeg downloads to `http`/`https` with `-protocol_whitelist http,https,tcp,tls,crypto`.
+  - Fixed `opts.filename` sanitization and blocked `.` / `..` playlist folder traversal in `UniqueNamePP`.
+  - Added `http`/`https` scheme validation, proxy support, and a 10 MB read cap to thumbnail loaders.
+  - Redacted URL credentials and sensitive query tokens in error logs (including `job.title`), enforced `0o600` POSIX permissions on `config.json`, error logs, and cookie files, and capped imported XML preset files at 2 MB.
+  - Fixed 2-pass `-passlogfile:v` cleanup in `converter.py`.
+
 ## 1.0.5
 - **Secure update checker**: automatic startup check and manual check under **Settings → Updates** using public **GitHub Releases** (zero tokens or secrets embedded in the app).
 - **Cryptographic verification (Ed25519 + SHA-256)**: *fail-closed* verification of `SHA256SUMS.json` + `SHA256SUMS.json.sig` (RFC 8032), strict HTTPS transport (TLS ≥ 1.2 + GitHub host allowlist), anti-downgrade SemVer checks, and streaming SHA-256 + size validation of downloaded `.deb` / `.tar.gz` packages.
