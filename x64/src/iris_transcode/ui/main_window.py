@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QDragEnterEvent, QDropEvent, QIcon
 from PySide6.QtWidgets import (
@@ -42,6 +45,8 @@ class MainWindow(QMainWindow):
         self.ctx = ctx
         self._quitting = False  # True: closeEvent really closes (quit / window rebuilt)
         self._notified_tray = False
+        self._win_icon_applied = False
+        self._win_hicons: list[int] = []
         self.setWindowTitle(f"Iris Transcode {__version__}")
         if not QApplication.windowIcon().isNull():
             self.setWindowIcon(QApplication.windowIcon())
@@ -228,6 +233,9 @@ class MainWindow(QMainWindow):
     # ---------------------------------------------------------------- window -- #
     def showEvent(self, e) -> None:  # noqa: N802, ANN001
         super().showEvent(e)
+        if not self._win_icon_applied:
+            self._win_icon_applied = True
+            self._apply_win32_icon()
         if not e.spontaneous():  # opened / restored by the app: appear smoothly
             self.setWindowOpacity(0.0)
             QTimer.singleShot(0, lambda: chrome.fade_window(self, 1.0, chrome.DUR["window"]))
@@ -320,6 +328,29 @@ class MainWindow(QMainWindow):
             self.tray.hide()
         self.close()
         QApplication.instance().quit()
+
+    def _apply_win32_icon(self) -> None:
+        """Set WM_SETICON explicitly on Windows so the frameless window always has a crisp taskbar icon."""
+        if sys.platform != "win32":
+            return
+        ico = Path(__file__).resolve().parents[1] / "assets" / "icon.ico"
+        if not ico.is_file():
+            return
+        try:
+            import ctypes
+
+            user32 = ctypes.windll.user32
+            hwnd = int(self.winId())
+            hbig = user32.LoadImageW(None, str(ico), 1, 32, 32, 0x0010)
+            hsmall = user32.LoadImageW(None, str(ico), 1, 16, 16, 0x0010)
+            if hbig:
+                user32.SendMessageW(hwnd, 0x0080, 1, hbig)
+                self._win_hicons.append(hbig)
+            if hsmall:
+                user32.SendMessageW(hwnd, 0x0080, 0, hsmall)
+                self._win_hicons.append(hsmall)
+        except Exception:  # noqa: BLE001
+            pass
 
     def closeEvent(self, e) -> None:  # noqa: N802, ANN001
         if self._quitting:

@@ -33,7 +33,8 @@ MinVersion=10.0
 OutputDir={#OutputDir}
 OutputBaseFilename=IrisTranscode-{#AppVersion}-windows-x64-setup
 SetupIconFile={#IconFile}
-UninstallDisplayIcon={app}\IrisTranscode.exe
+UninstallDisplayIcon={app}\iris-transcode.ico
+ChangesAssociations=yes
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -54,10 +55,11 @@ Type: files; Name: "{app}\bin\deno.exe"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#IconFile}"; DestDir: "{app}"; DestName: "iris-transcode.ico"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Iris Transcode"; Filename: "{app}\IrisTranscode.exe"
-Name: "{autodesktop}\Iris Transcode"; Filename: "{app}\IrisTranscode.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Iris Transcode"; Filename: "{app}\IrisTranscode.exe"; IconFilename: "{app}\iris-transcode.ico"
+Name: "{autodesktop}\Iris Transcode"; Filename: "{app}\IrisTranscode.exe"; IconFilename: "{app}\iris-transcode.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\IrisTranscode.exe"; Description: "{cm:LaunchProgram,Iris Transcode}"; Flags: nowait postinstall skipifsilent

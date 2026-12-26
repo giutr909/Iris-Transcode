@@ -130,8 +130,10 @@ def main(argv: list[str] | None = None) -> int:
     app = QApplication(argv)
     app.setApplicationName("Iris Transcode")
     app.setApplicationVersion(__version__)
-    icon = Path(__file__).with_name("assets") / "icon.png"
-    if icon.is_file():
+    assets = Path(__file__).with_name("assets")
+    icon = next((assets / n for n in (("icon.ico", "icon.png") if sys.platform == "win32" else ("icon.png",))
+                 if (assets / n).is_file()), None)
+    if icon is not None:
         app.setWindowIcon(QIcon(str(icon)))
     app.setStyle("Fusion")
     load_fonts()  # Plus Jakarta Sans for all text, Unbounded for the app name (bundled, SIL OFL)
