@@ -24,6 +24,8 @@ dependencies = [
     "yt-dlp[default]>=2025.1.1",
     "playwright>=1.40",  # "Buscar no navegador" (drives the installed Chrome/Chromium/Edge)
     "secretstorage>=3.3",  # yt-dlp: decrypt Chromium-based browser cookies through the desktop keyring
+    "pycryptodomex>=3.20",
+    "certifi>=2024.0",
 ]
 
 [project.optional-dependencies]

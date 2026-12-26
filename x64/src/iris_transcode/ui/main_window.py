@@ -36,6 +36,7 @@ from .download_page import DownloadPage
 from .queue_page import QueuePage
 from .settings_page import SettingsPage
 from .theme import PALETTES, stylesheet
+from .update_dialog import UpdateDialog
 
 
 class MainWindow(QMainWindow):
@@ -144,6 +145,30 @@ class MainWindow(QMainWindow):
         bl.addWidget(QLabel(msg))
         bl.addStretch(1)
         content.addWidget(self.banner)
+
+        self.update_banner = QFrame()
+        self.update_banner.setStyleSheet(
+            "QFrame { background: rgba(106, 79, 214, 0.16); border-bottom: 1px solid rgba(106, 79, 214, 0.35); } "
+            "QLabel { background: transparent; }"
+        )
+        ubl = QHBoxLayout(self.update_banner)
+        ubl.setContentsMargins(20, 8, 20, 8)
+        self._update_banner_lbl = QLabel()
+        ubl.addWidget(self._update_banner_lbl)
+        ubl.addStretch(1)
+        self._update_open_btn = QPushButton(tr("Ver atualização"))
+        self._update_open_btn.setObjectName("primary")
+        self._update_open_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._update_open_btn.clicked.connect(self._open_update_dialog)
+        ubl.addWidget(self._update_open_btn)
+        dismiss_btn = QPushButton("×")
+        dismiss_btn.setProperty("compact", True)
+        dismiss_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        dismiss_btn.clicked.connect(lambda: self.update_banner.setVisible(False))
+        ubl.addWidget(dismiss_btn)
+        self.update_banner.setVisible(False)
+        content.addWidget(self.update_banner)
+
         content.addWidget(self.stack, 1)
         root.addLayout(content, 1)
 
@@ -164,8 +189,13 @@ class MainWindow(QMainWindow):
         ctx.capsReady.connect(self._update_banner)
         ctx.jobChanged.connect(self._update_queue_badge)
         ctx.jobChanged.connect(self._notify_job)
+        ctx.updateAvailable.connect(self._on_update_available)
         self._update_banner()
         self._update_queue_badge()
+        if ctx.latest_update is not None:
+            self._on_update_available(ctx.latest_update)
+        elif ctx.config.check_updates:
+            QTimer.singleShot(2500, lambda: self.ctx.check_updates(manual=False))
 
     # ------------------------------------------------------------------ tray -- #
     def _build_tray(self) -> None:
@@ -270,6 +300,22 @@ class MainWindow(QMainWindow):
             chrome.fade_in(self.banner, chrome.DUR["notice"])
         else:
             self.banner.setVisible(show)
+
+    def _on_update_available(self, info) -> None:  # noqa: ANN001
+        if info is None:
+            return
+        self._update_banner_lbl.setText(
+            tr("Nova versão disponível: Iris Transcode {v} (assinatura verificada)", v=info.version)
+        )
+        if not self.update_banner.isVisible() and self.isVisible():
+            self.update_banner.setVisible(True)
+            chrome.fade_in(self.update_banner, chrome.DUR["notice"])
+        else:
+            self.update_banner.setVisible(True)
+
+    def _open_update_dialog(self) -> None:
+        if self.ctx.latest_update is not None:
+            UpdateDialog(self.ctx, self.ctx.latest_update, self).exec()
 
     def _update_queue_badge(self, _job=None) -> None:  # noqa: ANN001
         active = sum(1 for j in self.ctx.queue.jobs if j.status in (QUEUED, RUNNING))
@@ -392,7 +438,9 @@ class MainWindow(QMainWindow):
             self.tray.hide()
         for sig, slot in ((self.ctx.capsReady, self._update_banner), (self.ctx.jobChanged, self._update_queue_badge),
                           (self.ctx.jobChanged, self._notify_job), (self.ctx.jobChanged, self.queue.on_job),
-                          (self.ctx.themeChanged, self.apply_theme)):
+                          (self.ctx.themeChanged, self.apply_theme),
+                          (self.ctx.updateAvailable, self._on_update_available),
+                          (self.ctx.updateCheckFinished, self.settings.on_update_check_finished)):
             try:
                 sig.disconnect(slot)
             except (RuntimeError, TypeError):

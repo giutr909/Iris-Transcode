@@ -17,7 +17,7 @@ datas = [(str(SRC / "iris_transcode" / "assets"), "iris_transcode/assets")]
 binaries = []
 hiddenimports = collect_submodules("iris_transcode")
 
-for pkg in ("yt_dlp", "yt_dlp_ejs"):
+for pkg in ("yt_dlp", "yt_dlp_ejs", "certifi", "Cryptodome"):
     d, b, h = collect_all(pkg)
     datas += d
     binaries += b

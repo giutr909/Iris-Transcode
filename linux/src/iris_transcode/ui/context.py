@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import sys
 import threading
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
 
-from ..core import errorlog
+from .. import __version__
+from ..core import errorlog, updater
 from ..core.config import AppConfig, load_config, save_config
 from ..core.ffmpeg import Capabilities, find_ffmpeg
 from ..core.hwaccel import HwProbe, RenderPolicy, detect
 from ..core.jobs import Job, JobQueue
+from ..i18n import tr
 
 
 class AppContext(QObject):
@@ -22,6 +25,8 @@ class AppContext(QObject):
     configChanged = Signal()
     languageChanged = Signal(str)
     themeChanged = Signal(str)  # "light" | "dark" — already saved in the config
+    updateAvailable = Signal(object)  # updater.UpdateInfo
+    updateCheckFinished = Signal(object, str)  # (UpdateInfo | None, status_message)
 
     def __init__(self) -> None:
         super().__init__()
@@ -30,6 +35,9 @@ class AppContext(QObject):
         self.caps: Capabilities | None = None
         self.gpu: HwProbe | None = None  # working GPU encoders (None while detecting / without FFmpeg)
         self.gpu_detecting = False
+        self.latest_update: updater.UpdateInfo | None = None
+        self.update_checking = False
+        self._startup_update_checked = False
         self.queue = JobQueue(self.config.max_jobs, on_change=self.jobChanged.emit, on_failed=self._log_failure)
         self.refresh_ffmpeg()
 
@@ -107,3 +115,43 @@ class AppContext(QObject):
     def output_dir(self) -> Path:
         """Default output folder."""
         return Path(self.config.output_dir)
+
+    # --- updates ----------------------------------------------------------- #
+    def check_updates(self, manual: bool = False) -> None:
+        """Check GitHub Releases in a background thread (signed Ed25519 manifest)."""
+        if self.update_checking:
+            return
+        if not manual and self._startup_update_checked:
+            return
+        self._startup_update_checked = True
+        self.update_checking = True
+
+        def work() -> None:
+            try:
+                info = updater.check_for_update(__version__)
+            except updater.UpdateSecurityError as exc:
+                self.update_checking = False
+                if manual:
+                    self.updateCheckFinished.emit(None, tr("Verificação de segurança falhou: {e}", e=exc))
+                else:
+                    print(f"[updater] {exc}", file=sys.stderr)
+                return
+            except updater.UpdateError as exc:
+                self.update_checking = False
+                if manual:
+                    self.updateCheckFinished.emit(None, tr("Não foi possível verificar atualizações: {e}", e=exc))
+                return
+
+            self.update_checking = False
+            if info is None:
+                self.latest_update = None
+                self.updateCheckFinished.emit(None, tr("Você já está na versão mais recente ({v}).", v=__version__))
+                return
+            if not manual and info.version == self.config.skipped_version:
+                self.updateCheckFinished.emit(None, "")
+                return
+            self.latest_update = info
+            self.updateAvailable.emit(info)
+            self.updateCheckFinished.emit(info, tr("Nova versão disponível: {v}", v=info.version))
+
+        threading.Thread(target=work, daemon=True).start()

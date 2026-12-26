@@ -29,6 +29,7 @@ from ..core.sniffer import SNIFF_BROWSERS
 from ..i18n import LANGUAGES, language, tr
 from .common import FolderPicker, card, fill_combo, label, set_item_enabled
 from .context import AppContext
+from .update_dialog import UpdateDialog
 
 RENDER_HINTS = {
     "auto": "Usa a GPU quando ela gera exatamente o formato pedido (H.264, HEVC ou AV1 em 4:2:0) e a CPU nos demais "
@@ -191,6 +192,34 @@ class SettingsPage(QWidget):
         self.log_dir.setEnabled(cfg.error_log_enabled)
         body.addWidget(c4)
 
+        # Updates
+        c6 = card(QVBoxLayout())
+        l6 = c6.layout()
+        l6.setContentsMargins(16, 14, 16, 14)
+        l6.addWidget(label("ATUALIZAÇÕES", "section"))
+        self.check_updates_cb = QCheckBox(tr("Verificar atualizações automaticamente ao abrir"))
+        self.check_updates_cb.setChecked(cfg.check_updates)
+        l6.addWidget(self.check_updates_cb)
+        urow = QHBoxLayout()
+        self.check_now_btn = QPushButton(tr("Verificar agora"))
+        self.check_now_btn.clicked.connect(self._check_updates_now)
+        urow.addWidget(self.check_now_btn)
+        self.view_update_btn = QPushButton(tr("Ver atualização"))
+        self.view_update_btn.setObjectName("primary")
+        self.view_update_btn.setVisible(ctx.latest_update is not None)
+        self.view_update_btn.clicked.connect(self._open_update_dialog)
+        urow.addWidget(self.view_update_btn)
+        urow.addStretch(1)
+        l6.addLayout(urow)
+        self.update_status = label(
+            tr("Nova versão disponível: {v}", v=ctx.latest_update.version) if ctx.latest_update else "",
+            "muted",
+            wrap=True,
+        )
+        l6.addWidget(self.update_status)
+        body.addWidget(c6)
+        ctx.updateCheckFinished.connect(self.on_update_check_finished)
+
         about = label(tr("Iris Transcode {v} · código aberto (MIT) · FFmpeg e yt-dlp incluídos", v=__version__), "muted")
         about.setAlignment(Qt.AlignmentFlag.AlignRight)
         body.addWidget(about)
@@ -248,6 +277,21 @@ class SettingsPage(QWidget):
         else:
             QMessageBox.information(self, tr("Log de erros"), tr("Nenhum erro registrado ainda em:\n{p}", p=path))
 
+    def _check_updates_now(self) -> None:
+        self.check_now_btn.setEnabled(False)
+        self.update_status.setText(tr("Verificando atualizações…"))
+        self.ctx.check_updates(manual=True)
+
+    def on_update_check_finished(self, info, message: str) -> None:  # noqa: ANN001
+        self.check_now_btn.setEnabled(True)
+        self.view_update_btn.setVisible(info is not None or self.ctx.latest_update is not None)
+        if message:
+            self.update_status.setText(message)
+
+    def _open_update_dialog(self) -> None:
+        if self.ctx.latest_update is not None:
+            UpdateDialog(self.ctx, self.ctx.latest_update, self).exec()
+
     def _save(self) -> None:
         cfg = self.ctx.config
         cfg.output_dir = self.out.path() or cfg.output_dir
@@ -263,6 +307,7 @@ class SettingsPage(QWidget):
         cfg.playlist_folder = self.playlist_folder.isChecked()
         cfg.sniffer_browser = self.sniff_browser.currentData()
         cfg.render_mode = self.render_mode.currentData() or "auto"
+        cfg.check_updates = self.check_updates_cb.isChecked()
         if self.ctx.gpu is not None:  # still detecting: the list is incomplete, keep the saved choice
             cfg.render_gpu = self.render_gpu.currentData() or "auto"
         new_lang = self.language.currentData()

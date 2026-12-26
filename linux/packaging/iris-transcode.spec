@@ -14,7 +14,7 @@ binaries = []
 hiddenimports = collect_submodules("iris_transcode") + ["PySide6.QtDBus"]
 
 # yt-dlp loads extractors/plugins dynamically; secretstorage/jeepney decrypt Chromium cookies via the keyring.
-for pkg in ("yt_dlp", "yt_dlp_ejs", "secretstorage", "jeepney"):
+for pkg in ("yt_dlp", "yt_dlp_ejs", "secretstorage", "jeepney", "certifi", "Cryptodome"):
     try:
         d, b, h = collect_all(pkg)
     except Exception:  # noqa: BLE001 - optional package not installed

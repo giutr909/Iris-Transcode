@@ -34,6 +34,8 @@ class AppConfig:
     error_log_dir: str = ""  # folder of the error log ("" = default output folder)
     render_mode: str = "auto"  # auto | gpu | cpu — where video is encoded (Settings → Renderização)
     render_gpu: str = "auto"  # preferred GPU encoder family (hwaccel.FAMILIES key) or "auto"
+    check_updates: bool = True  # check GitHub Releases on startup
+    skipped_version: str = ""  # version ignored by the user in the update dialog
     version: int = CONFIG_VERSION
 
     def __post_init__(self) -> None:
