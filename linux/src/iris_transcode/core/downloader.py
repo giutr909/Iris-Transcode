@@ -265,19 +265,40 @@ _COOKIE_TTL = 15 * 60
 _cookie_lock = threading.Lock()
 
 
-def _browser_cookie_file(browser: str) -> Path | None:
+def _browser_cookie_file(browser: str) -> tuple[Path | None, str]:
     path = data_dir() / f"cookies-{re.sub(r'[^a-z0-9]+', '', browser.lower())}.txt"
     with _cookie_lock:
         try:
             if path.is_file() and time.time() - path.stat().st_mtime < _COOKIE_TTL:
-                return path
+                return path, ""
             from yt_dlp.cookies import extract_cookies_from_browser
 
             jar = extract_cookies_from_browser(browser)
             jar.save(str(path), ignore_discard=True, ignore_expires=True)
-            return path
-        except Exception:  # noqa: BLE001 - let yt-dlp read the browser itself (and report the error)
-            return None
+            return path, ""
+        except Exception as exc:  # noqa: BLE001
+            if path.is_file():
+                return path, ""
+            return None, clean(str(exc)) or type(exc).__name__
+
+
+def _resolve_cookies(opts: DownloadOptions) -> tuple[str | None, str]:
+    """Return ``(cookiefile_path, cookie_error)`` without passing a broken ``cookiesfrombrowser`` to yt-dlp."""
+    if opts.cookies_file:
+        return opts.cookies_file, ""
+    if opts.cookies_browser:
+        cached, err = _browser_cookie_file(opts.cookies_browser)
+        return (str(cached) if cached else None), err
+    return None, ""
+
+
+def _maybe_cookie_failure(exc: BaseException, cookie_err: str) -> DownloadFailure:
+    """Prefer the browser-cookie extraction error when a download fails due to missing auth."""
+    msg = str(exc)
+    info = classify_text(msg, "download")
+    if cookie_err and (info.code in ("DL-101", "DL-102", "DL-108", "DL-111", "DL-100") or "instagram" in msg.lower()):
+        return DownloadFailure(cookie_err)
+    return DownloadFailure(msg)
 
 
 def looks_like_playlist(url: str) -> bool:
@@ -285,8 +306,7 @@ def looks_like_playlist(url: str) -> bool:
     return has_playlist_param(url) or bool(re.search(r"/(?:playlists?|sets|albums?)(?:[/?#]|$)", url, re.I))
 
 
-def ydl_options(opts: DownloadOptions, ffmpeg: Path | None) -> dict[str, Any]:
-    """Full yt-dlp options dict for a download (output template, cookies, proxy, post-processors)."""
+def _ydl_options_and_cookie_err(opts: DownloadOptions, ffmpeg: Path | None) -> tuple[dict[str, Any], str]:
     outtmpl = f"%(title).150B{SUFFIX_FIELD}.%(ext)s"
     if opts.filename:
         outtmpl = re.sub(r"[\/:*?\"<>|%]+", "_", opts.filename).strip()[:150] + f"{SUFFIX_FIELD}.%(ext)s"
@@ -326,14 +346,9 @@ def ydl_options(opts: DownloadOptions, ffmpeg: Path | None) -> dict[str, Any]:
             o["ratelimit"] = parse_bytes(opts.rate_limit)
         except Exception:  # noqa: BLE001
             pass
-    if opts.cookies_file:
-        o["cookiefile"] = opts.cookies_file
-    elif opts.cookies_browser:
-        cached = _browser_cookie_file(opts.cookies_browser)
-        if cached:
-            o["cookiefile"] = str(cached)
-        else:
-            o["cookiesfrombrowser"] = (opts.cookies_browser,)
+    cookiefile, cookie_err = _resolve_cookies(opts)
+    if cookiefile:
+        o["cookiefile"] = cookiefile
     pps: list[dict[str, Any]] = o["postprocessors"]
     audio = opts.quality == "audio"
     if audio:
@@ -361,17 +376,16 @@ def ydl_options(opts: DownloadOptions, ffmpeg: Path | None) -> dict[str, Any]:
         pps.append({"key": "FFmpegThumbnailsConvertor", "format": "jpg", "when": "before_dl"})
         if not (audio and opts.audio_format in ("wav", "aiff")):  # PCM files carry no cover art
             pps.append({"key": "EmbedThumbnail"})
-    return o
+    return o, cookie_err
 
 
-def analysis_options(opts: DownloadOptions, ffmpeg: Path | None) -> dict[str, Any]:
-    """Lean yt-dlp options for the metadata pass: nothing is written and costly extras are skipped.
+def ydl_options(opts: DownloadOptions, ffmpeg: Path | None) -> dict[str, Any]:
+    """Full yt-dlp options dict for a download (output template, cookies, proxy, post-processors)."""
+    return _ydl_options_and_cookie_err(opts, ffmpeg)[0]
 
-    Long videos/streams are the slow case: their HLS/DASH manifests can be huge, and YouTube also lists ~150
-    translated caption tracks. The download pass re-extracts with everything enabled, so skipping them here
-    only drops a few duplicate rows from the format list.
-    """
-    o = ydl_options(opts, ffmpeg)
+
+def _analysis_options_and_cookie_err(opts: DownloadOptions, ffmpeg: Path | None) -> tuple[dict[str, Any], str]:
+    o, cookie_err = _ydl_options_and_cookie_err(opts, ffmpeg)
     for k in ("writesubtitles", "writeautomaticsub", "subtitleslangs", "writethumbnail", "merge_output_format", "format_sort"):
         o.pop(k, None)
     o.update(
@@ -381,7 +395,17 @@ def analysis_options(opts: DownloadOptions, ffmpeg: Path | None) -> dict[str, An
         extractor_args={"youtube": {"skip": ["hls", "dash", "translated_subs"]}},
     )
     o["format"] = "bv*+ba/b/all"
-    return o
+    return o, cookie_err
+
+
+def analysis_options(opts: DownloadOptions, ffmpeg: Path | None) -> dict[str, Any]:
+    """Lean yt-dlp options for the metadata pass: nothing is written and costly extras are skipped.
+
+    Long videos/streams are the slow case: their HLS/DASH manifests can be huge, and YouTube also lists ~150
+    translated caption tracks. The download pass re-extracts with everything enabled, so skipping them here
+    only drops a few duplicate rows from the format list.
+    """
+    return _analysis_options_and_cookie_err(opts, ffmpeg)[0]
 
 
 # --------------------------------------------------------------------------- #
@@ -497,7 +521,7 @@ def fetch_info(opts: DownloadOptions, ffmpeg: Path | None = None) -> dict[str, A
         raise DownloadFailure(tr("yt-dlp não está instalado."))
     # A video opened from a playlist/Mix (watch?v=X&list=Y) is analysed as that single video unless the
     # user asked for the playlist; pure playlist links still return the playlist.
-    o = analysis_options(opts, ffmpeg)
+    o, cookie_err = _analysis_options_and_cookie_err(opts, ffmpeg)
     media: list[dict[str, Any]] = []
     try:
         with yt_dlp.YoutubeDL(o) as ydl:
@@ -517,8 +541,8 @@ def fetch_info(opts: DownloadOptions, ffmpeg: Path | None = None) -> dict[str, A
             o["ignore_no_formats_error"] = False
             with yt_dlp.YoutubeDL(o) as ydl:
                 info = ydl.extract_info(opts.url, download=False)
-    except DownloadError as exc:
-        if img := _probe_direct_image(opts.url, opts):
+    except (DownloadError, FileNotFoundError) as exc:
+        if isinstance(exc, DownloadError) and (img := _probe_direct_image(opts.url, opts)):
             title, _ext = img
             media_item = {"index": 1, "kind": "image", "url": opts.url, "thumb": opts.url,
                           "entry": None, "title": title, "headers": dict(opts.headers)}
@@ -537,7 +561,7 @@ def fetch_info(opts: DownloadOptions, ffmpeg: Path | None = None) -> dict[str, A
                 "media": [media_item],
                 "images_only": True,
             }
-        raise DownloadFailure(str(exc)) from exc
+        raise _maybe_cookie_failure(exc, cookie_err) from exc
     if not info:
         raise DownloadFailure(tr("Nenhuma informação retornada."))
     is_playlist = info.get("_type") in ("playlist", "multi_video")
@@ -1010,6 +1034,23 @@ def download(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale: tuple[
         return _download_post(job, replace(opts, media_items=images), ffmpeg, scale)
 
 
+def _cookie_header_for(url: str, cookiefile: str | None) -> str:
+    """Format a ``Cookie`` HTTP header for ``url`` from a Netscape cookies.txt file (used by FFmpeg fallback)."""
+    if not cookiefile or not Path(cookiefile).is_file():
+        return ""
+    try:
+        import urllib.request
+        from http.cookiejar import MozillaCookieJar
+
+        jar = MozillaCookieJar(cookiefile)
+        jar.load(ignore_discard=True, ignore_expires=True)
+        req = urllib.request.Request(url)
+        jar.add_cookie_header(req)
+        return req.get_header("Cookie") or ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _download_direct_ffmpeg(job: Job, opts: DownloadOptions, ffmpeg: Path, scale: tuple[float, float]) -> list[Path]:
     """Fallback for direct stream URLs (HLS/DASH/media) when yt-dlp fails: stream directly through FFmpeg."""
     from .builder import BuildResult
@@ -1040,8 +1081,13 @@ def _download_direct_ffmpeg(job: Job, opts: DownloadOptions, ffmpeg: Path, scale
 
     tmp = out.with_name(f"{out.stem}.iris-transcode-tmp.{ext}")
     cmd: list[str] = [str(ffmpeg), "-hide_banner", "-nostdin", "-y"]
-    if opts.headers:
-        hdr_blob = "".join(f"{k}: {v}\r\n" for k, v in opts.headers.items())
+    headers = dict(opts.headers)
+    if "cookie" not in {k.lower() for k in headers}:
+        cookiefile, _ = _resolve_cookies(opts)
+        if cookie_val := _cookie_header_for(opts.url, cookiefile):
+            headers["Cookie"] = cookie_val
+    if headers:
+        hdr_blob = "".join(f"{k}: {v}\r\n" for k, v in headers.items())
         cmd += ["-headers", hdr_blob]
     if opts.proxy:
         cmd += ["-http_proxy", opts.proxy]
@@ -1071,7 +1117,7 @@ def _download_ytdlp(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale:
     """The yt-dlp download (videos / audio) inside a job."""
     opts.out_dir.mkdir(parents=True, exist_ok=True)
     lo, hi = scale
-    o = ydl_options(opts, ffmpeg)
+    o, cookie_err = _ydl_options_and_cookie_err(opts, ffmpeg)
     pp_defs = o.pop("postprocessors")
     converting = any(p["key"] == AUDIO_PP_KEY for p in pp_defs)
     dl_hi = lo + (hi - lo) * (0.85 if converting else 1.0)  # leave room for the audio encoding step
@@ -1143,7 +1189,7 @@ def _download_ytdlp(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale:
             info = ydl.extract_info(opts.url, download=True, ie_key="Generic" if opts.direct else None)
     except DownloadCancelled as exc:
         raise Cancelled() from exc
-    except (DownloadError, Cancelled) as exc:
+    except (DownloadError, FileNotFoundError, Cancelled) as exc:
         if job.cancel_event.is_set():
             raise Cancelled() from exc
         low_err = str(exc).lower()
@@ -1162,7 +1208,7 @@ def _download_ytdlp(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale:
         drm = stream_drm(opts.url, o) if opts.direct and "drm" not in low_err else ""
         if drm:  # yt-dlp misses some DRM'd HLS (SAMPLE-AES + Widevine/PlayReady/FairPlay) and FFmpeg fails obscurely
             raise DownloadFailure(f"{exc}\nThis video is DRM protected ({drm})") from exc
-        raise DownloadFailure(str(exc)) from exc
+        raise _maybe_cookie_failure(exc, cookie_err) from exc
     finally:
         release_names(reserved)
 
@@ -1219,14 +1265,31 @@ def stream_drm(url: str, ydl_opts: dict[str, Any] | None = None) -> str:
         return ""
 
 
+def playwright_node() -> Path | None:
+    """The Node.js runtime shipped inside Playwright's driver (always present: Playwright is a core dependency).
+
+    Reusing it for yt-dlp avoids bundling a second JavaScript runtime (~100 MB).
+    """
+    try:
+        from playwright._impl._driver import compute_driver_executable
+
+        node = Path(compute_driver_executable()[0])
+    except Exception:  # noqa: BLE001 - Playwright missing or its private API changed
+        return None
+    return node if node.is_file() else None
+
+
 def js_runtimes() -> dict[str, dict[str, str]]:
-    """JavaScript runtimes for yt-dlp (needed by YouTube): the bundled Deno first, then any on PATH."""
+    """JavaScript runtimes for yt-dlp (needed by YouTube): bundled Deno or Playwright's Node.js, then PATH."""
     out: dict[str, dict[str, str]] = {}
     deno = find_bundled("deno")
     if deno:
         out["deno"] = {"path": str(deno)}
     elif shutil.which("deno"):
         out["deno"] = {}
+    node = playwright_node()
+    if node:
+        out["node"] = {"path": str(node)}
     for name in ("deno", "node", "bun"):
         if name in out:
             continue

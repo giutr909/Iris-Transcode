@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4
+- **Performance & stability**: throttled queue progress updates (~100 ms) for smoother UI during simultaneous jobs; prevented duplicate Sniffer browser windows (focuses the open one instead); bounded carousel thumbnail downloads with a 4-worker thread pool.
+- **Direct FFmpeg fallback**: session cookies from `cookies.txt` or browser extraction are now forwarded in the `Cookie:` header when streaming directly via FFmpeg.
+- **Linux edition**: smaller package size (reuses Playwright's Node.js runtime by default with Deno opt-in via `--with-deno`, and trims unused `QtNetwork`/translation/TLS/Playwright type files) plus resilient browser cookie handling (`DL-117`, `DL-118`, `DL-119`).
+- **App icon**: multi-resolution Windows `.ico` (`16`–`256` px) and app icon displayed in the main window and sidebar.
+
 ## 1.0.3
 - **Browser sniffer**: removed invasive EME/DRM script injection and blocking confirmation popups; improved `.m3u8` / `.mpd` detection (including URLs with query parameters), lowered audio capture threshold (`16 KB`), ignored HTTP error probes (`>= 400`), forwarded `Authorization` / `Referer` headers, and added automatic browser channel fallback (`msedge` / `chrome` / Chromium).
 - **HLS & direct streams**: automatic retry with FFmpeg HLS downloader when native HLS fails, plus direct FFmpeg stream fallback for captured streams; removed false-positive generic `<ContentProtection>` DRM detection in DASH manifests.

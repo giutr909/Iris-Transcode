@@ -1071,6 +1071,23 @@ def download(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale: tuple[
         return _download_post(job, replace(opts, media_items=images), ffmpeg, scale)
 
 
+def _cookie_header_for(url: str, cookiefile: str | None) -> str:
+    """Format a ``Cookie`` HTTP header for ``url`` from a Netscape cookies.txt file (used by FFmpeg fallback)."""
+    if not cookiefile or not Path(cookiefile).is_file():
+        return ""
+    try:
+        import urllib.request
+        from http.cookiejar import MozillaCookieJar
+
+        jar = MozillaCookieJar(cookiefile)
+        jar.load(ignore_discard=True, ignore_expires=True)
+        req = urllib.request.Request(url)
+        jar.add_cookie_header(req)
+        return req.get_header("Cookie") or ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _download_direct_ffmpeg(job: Job, opts: DownloadOptions, ffmpeg: Path, scale: tuple[float, float]) -> list[Path]:
     """Fallback for direct stream URLs (HLS/DASH/media) when yt-dlp fails: stream directly through FFmpeg."""
     from .builder import BuildResult
@@ -1101,8 +1118,13 @@ def _download_direct_ffmpeg(job: Job, opts: DownloadOptions, ffmpeg: Path, scale
 
     tmp = out.with_name(f"{out.stem}.iris-transcode-tmp.{ext}")
     cmd: list[str] = [str(ffmpeg), "-hide_banner", "-nostdin", "-y"]
-    if opts.headers:
-        hdr_blob = "".join(f"{k}: {v}\r\n" for k, v in opts.headers.items())
+    headers = dict(opts.headers)
+    if "cookie" not in {k.lower() for k in headers}:
+        cookiefile, _ = _resolve_cookies(opts)
+        if cookie_val := _cookie_header_for(opts.url, cookiefile):
+            headers["Cookie"] = cookie_val
+    if headers:
+        hdr_blob = "".join(f"{k}: {v}\r\n" for k, v in headers.items())
         cmd += ["-headers", hdr_blob]
     if opts.proxy:
         cmd += ["-http_proxy", opts.proxy]

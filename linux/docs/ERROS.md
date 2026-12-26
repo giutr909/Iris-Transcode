@@ -35,6 +35,9 @@ aparece na coluna *Estado* da Fila (ex.: `Erro DL-108`) e no log de erros em TXT
 | `DL-113` | Vídeo indisponível ou removido. | O vídeo foi apagado, ficou privado ou a gravação da live ainda não foi disponibilizada. |
 | `DL-114` | A transmissão ainda não começou. | Tente novamente quando a live ou estreia estiver no ar. |
 | `DL-116` | Endereço inválido. | Confira se o link foi copiado inteiro, começando por https://. |
+| `DL-117` | O navegador está aberto e bloqueou a leitura dos cookies. | Feche completamente o navegador escolhido em Configurações → Download e tente de novo, ou use Firefox, um arquivo cookies.txt ou “Buscar no navegador”. |
+| `DL-118` | O navegador bloqueou a leitura dos cookies. | Não foi possível descriptografar os cookies do navegador. Em Configurações → Download, use Firefox, um arquivo cookies.txt ou “Buscar no navegador”. |
+| `DL-119` | Banco de cookies do navegador não encontrado. | O navegador escolhido em Configurações → Download não foi encontrado ou nunca foi aberto. Escolha outro navegador, defina como “Nenhum” ou use um arquivo cookies.txt. |
 | `FF-201` | FFmpeg não encontrado. | Reinstale o Iris Transcode (o FFmpeg vem embutido) ou instale o FFmpeg no PATH. |
 | `FF-202` | Codificador indisponível neste FFmpeg. | Escolha outro codec ou use um FFmpeg compilado com esse codificador. |
 | `FF-203` | O FFmpeg não conseguiu converter o arquivo. | Algum parâmetro não é aceito pelo codificador/contêiner escolhido; tente outra predefinição. |
@@ -67,6 +70,9 @@ aparece na coluna *Estado* da Fila (ex.: `Erro DL-108`) e no log de erros em TXT
 | `DL-113` | Video unavailable or removed. | The video was deleted, made private, or the live recording is not available yet. |
 | `DL-114` | The stream has not started yet. | Try again when the live stream or premiere is on air. |
 | `DL-116` | Invalid address. | Check that the whole link was copied, starting with https://. |
+| `DL-117` | O navegador está aberto e bloqueou a leitura dos cookies. | Feche completamente o navegador escolhido em Configurações → Download e tente de novo, ou use Firefox, um arquivo cookies.txt ou “Buscar no navegador”. |
+| `DL-118` | O navegador bloqueou a leitura dos cookies. | Não foi possível descriptografar os cookies do navegador. Em Configurações → Download, use Firefox, um arquivo cookies.txt ou “Buscar no navegador”. |
+| `DL-119` | Banco de cookies do navegador não encontrado. | O navegador escolhido em Configurações → Download não foi encontrado ou nunca foi aberto. Escolha outro navegador, defina como “Nenhum” ou use um arquivo cookies.txt. |
 | `FF-201` | FFmpeg not found. | Reinstall Iris Transcode (FFmpeg is bundled) or install FFmpeg on the PATH. |
 | `FF-202` | Encoder not available in this FFmpeg. | Choose another codec or use an FFmpeg built with that encoder. |
 | `FF-203` | FFmpeg could not convert the file. | Some parameter is not accepted by the chosen encoder/container; try another preset. |
@@ -99,6 +105,9 @@ aparece na coluna *Estado* da Fila (ex.: `Erro DL-108`) e no log de erros em TXT
 | `DL-113` | Vídeo no disponible o eliminado. | El vídeo fue eliminado, pasó a privado o la grabación del directo aún no está disponible. |
 | `DL-114` | La transmisión aún no ha comenzado. | Inténtelo de nuevo cuando el directo o estreno esté en emisión. |
 | `DL-116` | Dirección no válida. | Compruebe que el enlace se copió completo, empezando por https://. |
+| `DL-117` | O navegador está aberto e bloqueou a leitura dos cookies. | Feche completamente o navegador escolhido em Configurações → Download e tente de novo, ou use Firefox, um arquivo cookies.txt ou “Buscar no navegador”. |
+| `DL-118` | O navegador bloqueou a leitura dos cookies. | Não foi possível descriptografar os cookies do navegador. Em Configurações → Download, use Firefox, um arquivo cookies.txt ou “Buscar no navegador”. |
+| `DL-119` | Banco de cookies do navegador não encontrado. | O navegador escolhido em Configurações → Download não foi encontrado ou nunca foi aberto. Escolha outro navegador, defina como “Nenhum” ou use um arquivo cookies.txt. |
 | `FF-201` | FFmpeg no encontrado. | Reinstale Iris Transcode (FFmpeg viene incluido) o instale FFmpeg en el PATH. |
 | `FF-202` | Codificador no disponible en este FFmpeg. | Elija otro códec o use un FFmpeg compilado con ese codificador. |
 | `FF-203` | FFmpeg no pudo convertir el archivo. | Algún parámetro no es aceptado por el codificador/contenedor elegido; pruebe otro ajuste. |

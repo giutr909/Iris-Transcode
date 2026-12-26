@@ -43,6 +43,8 @@ class MainWindow(QMainWindow):
         self._quitting = False  # True: closeEvent really closes (quit / window rebuilt)
         self._notified_tray = False
         self.setWindowTitle(f"Iris Transcode {__version__}")
+        if not QApplication.windowIcon().isNull():
+            self.setWindowIcon(QApplication.windowIcon())
         self.resize(1180, 780)
         self.setMinimumSize(980, 640)
         self.setAcceptDrops(True)
@@ -68,11 +70,17 @@ class MainWindow(QMainWindow):
         tl.addWidget(chrome.TrafficLights(self, self.close, self._minimize))
         tl.addStretch(1)
         sl.addWidget(title_bar)
-        # logo: block centred in the sidebar, the two lines left-aligned to each other, subtitle centred below
+        # logo: icon + block centred in the sidebar, the two lines left-aligned to each other, subtitle centred below
         brand_box = QWidget()
         bb = QVBoxLayout(brand_box)
         bb.setContentsMargins(0, 0, 0, 0)
-        bb.setSpacing(0)
+        bb.setSpacing(4)
+        win_icon = QApplication.windowIcon()
+        if not win_icon.isNull():
+            icon_lb = QLabel()
+            icon_lb.setPixmap(win_icon.pixmap(44, 44))
+            icon_lb.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
+            bb.addWidget(icon_lb)
         brand = QLabel("IRIS\nTRANSCODE")
         brand.setObjectName("brand")
         brand.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)

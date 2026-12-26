@@ -53,6 +53,18 @@ class _Entry:
 
 # Order matters: the first entry whose needle appears in the message wins.
 CATALOG: tuple[_Entry, ...] = (
+    _Entry("DL-117", ("could not copy chrome cookie database", "could not copy cookie database"),
+           "O navegador está aberto e bloqueou a leitura dos cookies.",
+           "Feche completamente o navegador escolhido em Configurações → Download e tente de novo, ou use Firefox, "
+           "um arquivo cookies.txt ou “Buscar no navegador”."),
+    _Entry("DL-118", ("failed to decrypt with dpapi", "cannot decrypt", "keyring"),
+           "O navegador bloqueou a leitura dos cookies.",
+           "Não foi possível descriptografar os cookies do navegador. Em Configurações → Download, use Firefox, "
+           "um arquivo cookies.txt ou “Buscar no navegador”."),
+    _Entry("DL-119", ("cookies database in",),
+           "Banco de cookies do navegador não encontrado.",
+           "O navegador escolhido em Configurações → Download não foi encontrado ou nunca foi aberto. Escolha outro "
+           "navegador, defina como “Nenhum” ou use um arquivo cookies.txt."),
     _Entry("DL-111", ("confirm your age", "age-restricted", "age restricted", "inappropriate for some users"),
            "Conteúdo com restrição de idade.",
            "O site exige uma conta maior de idade. Em Configurações → Download, escolha os cookies do navegador em que "

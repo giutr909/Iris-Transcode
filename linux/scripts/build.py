@@ -188,9 +188,14 @@ def prepare_tools(args: argparse.Namespace) -> Path:
             log(f"FFmpeg copiado de {src}")
         elif not (tools / "ffmpeg").is_file():
             fetch_ffmpeg(tools, tmp)
-        if not args.no_deno and not (tools / "deno").is_file():
+        if args.with_deno and not (tools / "deno").is_file():
             fetch_deno(tools, tmp)
     return tools
+
+
+def wanted_tools(tools: Path, args: argparse.Namespace) -> list[Path]:
+    """Files of the tools cache to ship. Deno only on request: yt-dlp uses Playwright's Node.js."""
+    return [f for f in tools.iterdir() if args.with_deno or f.name != "deno"]
 
 
 # ------------------------------------------------------------------------------------------- build --
@@ -209,10 +214,10 @@ def pyinstaller() -> Path:
     return DIST / "IrisTranscode"
 
 
-def install_tools(app: Path, tools: Path) -> None:
+def install_tools(app: Path, files: list[Path]) -> None:
     dest = app / "bin"
     dest.mkdir(parents=True, exist_ok=True)
-    for f in tools.iterdir():
+    for f in files:
         shutil.copy2(f, dest / f.name)
     log(f"ferramentas embutidas: {', '.join(sorted(p.name for p in dest.iterdir()))}")
 
@@ -364,7 +369,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--no-installer", action="store_true", help="não gerar o .deb")
     ap.add_argument("--no-tools", action="store_true", help="não embutir FFmpeg/Deno")
-    ap.add_argument("--no-deno", action="store_true", help="não embutir Deno (runtime JS do YouTube)")
+    ap.add_argument("--no-deno", action="store_true", help="(legado) Deno já não é embutido por padrão")
+    ap.add_argument("--with-deno", action="store_true", help="embutir também o Deno (por padrão usa o Node.js do Playwright)")
     ap.add_argument("--ffmpeg-dir", help="pasta com ffmpeg/ffprobe a embutir em vez de baixar")
     ap.add_argument("--refresh-tools", action="store_true", help="baixar FFmpeg/Deno novamente")
     ap.add_argument("--tools-only", action="store_true", help="só baixar FFmpeg/Deno para ./bin (rodar pelo código-fonte)")
@@ -377,13 +383,13 @@ def main() -> int:
     if args.tools_only:  # for running from source: the app looks in <linux>/bin first
         dest = ROOT / "bin"
         dest.mkdir(exist_ok=True)
-        for f in tools.iterdir():
+        for f in wanted_tools(tools, args):
             shutil.copy2(f, dest / f.name)
         log(f"FFmpeg/Deno copiados para {dest}")
         return 0
     app = pyinstaller()
     if tools:
-        install_tools(app, tools)
+        install_tools(app, wanted_tools(tools, args))
     install_docs(app)
     smoke_test(app)
 

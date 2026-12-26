@@ -251,7 +251,7 @@ Extension of a downloaded image: from its Content-Type, else the link (``?format
 
 ### `js_runtimes() -> dict[str, dict[str, str]]`
 
-JavaScript runtimes for yt-dlp (needed by YouTube): the bundled Deno first, then any on PATH.
+JavaScript runtimes for yt-dlp (needed by YouTube): bundled Deno or Playwright's Node.js, then PATH.
 
 ### `list_post_media(opts: DownloadOptions, ffmpeg: Path | None = None) -> tuple[list[dict[str, Any]], str]`
 
@@ -272,6 +272,12 @@ FFmpeg arguments that make an editor-friendly MP4; ``None`` when nothing needs d
 ``remux``: the input is not an MP4 yet (a single-file download yt-dlp did not merge), so it is rewritten even
 when its codecs are already fine. ``gpu``: encode the H.264 on this GPU encoder instead of libx264 (its
 global options, see :func:`hwaccel.pre_input_args`, go before ``-i``).
+
+### `playwright_node() -> Path | None`
+
+The Node.js runtime shipped inside Playwright's driver (always present: Playwright is a core dependency).
+
+Reusing it for yt-dlp avoids bundling a second JavaScript runtime (~100 MB).
 
 ### `release_names(names: list[str]) -> None`
 

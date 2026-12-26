@@ -141,7 +141,7 @@ Grab a build from [Releases](https://github.com/giutr909/Iris-Transcode/releases
 |---|---|---|
 | Windows 10/11 (x64) | ✅ Available, tested | `IrisTranscode-<ver>-windows-x64-setup.exe` (installer, no admin) or `…-windows-x64.zip` (portable: extract and run `IrisTranscode.exe`) |
 | Windows 8.1/10 (32-bit, x86) | ✅ Available — final version 0.3.2, no longer updated; [has limitations](#compatibility) | `IrisTranscode-0.3.2-windows-legacy-x86-setup.exe` (installs as *Iris Transcode Legacy*, next to the x64 edition) or `…-windows-legacy-x86.zip` |
-| Linux (x64) | ✅ Available — version 1.0.3, tested on Ubuntu 22.04 / 24.04 and Debian 12 / 13 | `iris-transcode_1.0.3_amd64.deb` (installer) or `IrisTranscode-1.0.3-linux-x64.tar.gz` (portable) — see [Linux edition](#linux-edition) |
+| Linux (x64) | ✅ Available — version 1.0.4, tested on Ubuntu 22.04 / 24.04 and Debian 12 / 13 | `iris-transcode_1.0.4_amd64.deb` (installer) or `IrisTranscode-1.0.4-linux-x64.tar.gz` (portable) — see [Linux edition](#linux-edition) |
 | macOS (ARM) | 🚧 Not released yet | — |
 
 > Windows SmartScreen may warn about an "unknown publisher" because the executable isn't code-signed: click **More info → Run anyway**.
@@ -153,7 +153,7 @@ source (below). Help testing is welcome — see [CONTRIBUTING.md](CONTRIBUTING.m
 ### Linux edition
 
 ```bash
-sudo apt install ./iris-transcode_1.0.3_amd64.deb   # Ubuntu / Debian (or double-click the file)
+sudo apt install ./iris-transcode_1.0.4_amd64.deb   # Ubuntu / Debian (or double-click the file)
 iris-transcode                                      # or open "Iris Transcode" from the applications menu
 sudo apt remove iris-transcode                      # uninstall (settings in ~/.config/Iris Transcode are kept)
 ```
@@ -165,7 +165,7 @@ sudo apt remove iris-transcode                      # uninstall (settings in ~/.
 - Works on X11 and Wayland. The system tray is used where the desktop provides one. Browser cookies are read through
   the desktop keyring.
 - Settings live in `~/.config/Iris Transcode`. Settings from an old OpenDL install are copied on first launch.
-- Verify the download with `sha256sum -c SHA256SUMS-1.0.3-linux-x64.txt`.
+- Verify the download with `sha256sum -c SHA256SUMS-1.0.4-linux-x64.txt`.
 
 Building, testing on clean distributions and the differences from the Windows code are covered in
 [linux/README.md](linux/README.md) and [linux/docs/ARCHITECTURE.md](linux/docs/ARCHITECTURE.md).

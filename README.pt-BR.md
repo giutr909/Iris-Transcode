@@ -139,7 +139,7 @@ Baixe em [Releases](https://github.com/giutr909/Iris-Transcode/releases) — nã
 |---|---|---|
 | Windows 10/11 (x64) | ✅ Disponível e testado | `IrisTranscode-<versão>-windows-x64-setup.exe` (instalador, sem admin) ou `…-windows-x64.zip` (portátil: extraia e rode `IrisTranscode.exe`) |
 | Windows 8.1/10 (32 bits, x86) | ✅ Disponível — versão final 0.3.2, não é mais atualizada; [tem limitações](#compatibilidade) | `IrisTranscode-0.3.2-windows-legacy-x86-setup.exe` (instala como *Iris Transcode Legacy*, ao lado da edição x64) ou `…-windows-legacy-x86.zip` |
-| Linux (x64) | ✅ Disponível — versão 1.0.3, testada em Ubuntu 22.04 / 24.04 e Debian 12 / 13 | `iris-transcode_1.0.3_amd64.deb` (instalador) ou `IrisTranscode-1.0.3-linux-x64.tar.gz` (portátil) — veja [Edição Linux](#edição-linux) |
+| Linux (x64) | ✅ Disponível — versão 1.0.4, testada em Ubuntu 22.04 / 24.04 e Debian 12 / 13 | `iris-transcode_1.0.4_amd64.deb` (instalador) ou `IrisTranscode-1.0.4-linux-x64.tar.gz` (portátil) — veja [Edição Linux](#edição-linux) |
 | macOS (ARM) | 🚧 Ainda não lançado | — |
 
 > No Windows, o SmartScreen pode avisar "editor desconhecido" porque o executável não é assinado digitalmente: clique em **Mais informações → Executar assim mesmo**.
@@ -151,7 +151,7 @@ alvo `.dmg`, mas nenhum executável para macOS foi publicado nem testado ainda. 
 ### Edição Linux
 
 ```bash
-sudo apt install ./iris-transcode_1.0.3_amd64.deb   # Ubuntu / Debian (ou dois cliques no arquivo)
+sudo apt install ./iris-transcode_1.0.4_amd64.deb   # Ubuntu / Debian (ou dois cliques no arquivo)
 iris-transcode                                      # ou abra "Iris Transcode" no menu de aplicativos
 sudo apt remove iris-transcode                      # desinstalar (as configurações em ~/.config/Iris Transcode são mantidas)
 ```
@@ -164,7 +164,7 @@ sudo apt remove iris-transcode                      # desinstalar (as configura�
   lidos pelo chaveiro do desktop.
 - As configurações ficam em `~/.config/Iris Transcode`. As configurações de uma instalação antiga do OpenDL são
   copiadas na primeira abertura.
-- Confira o download com `sha256sum -c SHA256SUMS-1.0.3-linux-x64.txt`.
+- Confira o download com `sha256sum -c SHA256SUMS-1.0.4-linux-x64.txt`.
 
 Como compilar, testar em distribuições limpas e o que muda em relação ao código Windows estão em
 [linux/README.md](linux/README.md) e [linux/docs/ARCHITECTURE.md](linux/docs/ARCHITECTURE.md).

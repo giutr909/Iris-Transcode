@@ -6,6 +6,7 @@ import threading
 import time
 import urllib.request
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
@@ -75,6 +76,8 @@ class DownloadPage(QWidget):
         self._analysis_timer.timeout.connect(self._tick_analysis)
         self.on_submitted: Callable[[], None] = lambda: None
         self.convert_settings: Callable[[], ConvertSettings] = ConvertSettings
+        self._thumb_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="iris-thumb")
+        self._sniffer: SnifferDialog | None = None
         prefs = ctx.config.download_prefs or {}
 
         outer = QVBoxLayout(self)
@@ -457,7 +460,7 @@ class DownloadPage(QWidget):
         self.warn_lb.setText(tr("⚠ Conteúdo protegido por DRM — não pode ser baixado.") if info["drm"] else "")
         self.thumb.setPixmap(QPixmap())
         if info["thumbnail"]:
-            threading.Thread(target=self._load_thumb, args=(info["thumbnail"],), daemon=True).start()
+            self._thumb_pool.submit(self._load_thumb, info["thumbnail"])
 
         top = max(info["heights"], default=0)
         quals = [(k, lb) for k, lb in QUALITIES if k == "best" or not top or int(k) <= top]
@@ -488,8 +491,7 @@ class DownloadPage(QWidget):
             it.setData(_MEDIA_ROLE, m)
             self.media_list.addItem(it)
             if m.get("thumb"):
-                threading.Thread(target=self._load_media_thumb, args=(self._analysis_id, row, m["thumb"]),
-                                 daemon=True).start()
+                self._thumb_pool.submit(self._load_media_thumb, self._analysis_id, row, m["thumb"])
         self.media_list.blockSignals(False)
         self.media_card.setVisible(bool(media))
         self._update_media_label()
@@ -604,6 +606,10 @@ class DownloadPage(QWidget):
 
     # ---------------------------------------------------------------- sniffer -- #
     def _open_sniffer(self) -> None:
+        if self._sniffer is not None and self._sniffer.isVisible():
+            self._sniffer.raise_()
+            self._sniffer.activateWindow()
+            return
         url = self.url.text().strip()
         if not url:
             QMessageBox.information(self, tr("Buscar no navegador"), tr("Cole o endereço da página que contém o player."))
@@ -614,6 +620,7 @@ class DownloadPage(QWidget):
             return
         dlg = SnifferDialog(self, url, self.ctx.config.sniffer_browser)
         dlg.downloadRequested.connect(self._download_sniffed)
+        dlg.finished.connect(lambda _r: setattr(self, "_sniffer", None))
         dlg.show()
         self._sniffer = dlg
 

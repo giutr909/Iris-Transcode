@@ -37,9 +37,27 @@ a = Analysis(  # noqa: F821
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["tkinter", "pytest", "ruff", "IPython", "matplotlib", "numpy"],
+    excludes=["tkinter", "pytest", "ruff", "IPython", "matplotlib", "numpy", "PySide6.QtNetwork"],
     noarchive=False,
 )
+
+
+def _unused(dest: str) -> bool:
+    d = dest.replace("\\", "/").lower()
+    name = d.rsplit("/", 1)[-1]
+    return (
+        name == "libqt6network.so.6"
+        or d.startswith(("pyside6/translations/", "pyside6/qt/translations/"))
+        or d.startswith(("pyside6/plugins/tls/", "pyside6/qt/plugins/tls/",
+                         "pyside6/plugins/networkinformation/", "pyside6/qt/plugins/networkinformation/",
+                         "pyside6/plugins/generic/", "pyside6/qt/plugins/generic/"))
+        or d.startswith("playwright/driver/package/types/")
+    )
+
+
+a.binaries = [e for e in a.binaries if not _unused(e[0])]
+a.datas = [e for e in a.datas if not _unused(e[0])]
+
 pyz = PYZ(a.pure)  # noqa: F821
 
 exe = EXE(  # noqa: F821

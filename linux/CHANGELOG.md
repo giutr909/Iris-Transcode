@@ -3,6 +3,12 @@
 From 1.0.0 on, the Linux and Windows x64 editions share one version number. For the history of the shared
 features see the [main changelog](../CHANGELOG.md).
 
+## 1.0.4
+- **Performance & stability**: throttled queue progress updates (~100 ms), single-window Sniffer guard, and 4-worker thumbnail pool.
+- **Direct FFmpeg fallback & cookies**: forwards `Cookie:` header in direct FFmpeg fallback; ported safe browser cookie resolution (`DL-117`, `DL-118`, `DL-119`) from Windows x64.
+- **Smaller Linux install**: reuses Playwright's Node.js runtime by default (Deno opt-in via `--with-deno`) and trims unused `QtNetwork`, translation, TLS, and Playwright TypeScript files.
+- **App icon**: displays the app icon in the main window and sidebar.
+
 ## 1.0.3
 - **Browser sniffer**: removed invasive EME/DRM script injection and blocking confirmation popups; improved `.m3u8` / `.mpd` detection (including URLs with query parameters), lowered audio capture threshold (`16 KB`), ignored HTTP error probes (`>= 400`), and forwarded `Authorization` / `Referer` headers.
 - **HLS & direct streams**: automatic retry with FFmpeg HLS downloader when native HLS fails, plus direct FFmpeg stream fallback for captured streams; removed false-positive generic `<ContentProtection>` DRM detection in DASH manifests.

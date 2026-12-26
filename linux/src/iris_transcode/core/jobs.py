@@ -21,6 +21,8 @@ from ..i18n import tr
 from .errors import classify
 
 QUEUED, RUNNING, DONE, FAILED, CANCELLED = "queued", "running", "done", "failed", "cancelled"
+_PROGRESS_INTERVAL = 0.1
+_PROGRESS_KEYS = frozenset({"progress", "speed", "eta"})
 _ids = itertools.count(1)
 
 
@@ -55,6 +57,7 @@ class Job:
     _resume: threading.Event = field(default_factory=threading.Event, repr=False)
     _notify: Callable[[Job], None] | None = field(default=None, repr=False)
     _on_resume: Callable[[], None] | None = field(default=None, repr=False)
+    _last_emit: float = field(default=0.0, repr=False)
 
     def __post_init__(self) -> None:
         self._resume.set()
@@ -63,7 +66,12 @@ class Job:
         """Change fields and notify the UI (thread-safe through the Qt signal)."""
         for k, v in changes.items():
             setattr(self, k, v)
-        if self._notify:
+        if not self._notify:
+            return
+        now = time.monotonic()
+        progress_only = changes and set(changes) <= _PROGRESS_KEYS
+        if not progress_only or changes.get("progress", 0.0) >= 1.0 or now - self._last_emit >= _PROGRESS_INTERVAL:
+            self._last_emit = now
             self._notify(self)
 
     # --- cancel ------------------------------------------------------------ #

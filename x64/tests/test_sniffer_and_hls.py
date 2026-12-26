@@ -120,3 +120,33 @@ def test_download_ytdlp_retries_hls_with_ffmpeg(tmp_path: Path) -> None:
 
     assert calls == [False, True]
     assert paths == [out_file]
+
+
+def test_job_update_throttles_progress_but_not_status() -> None:
+    emitted: list[tuple[str, float]] = []
+    job = Job("download", "t", lambda _j: None)
+    job._notify = lambda j: emitted.append((j.status, j.progress))
+
+    job.update(status="running", message="Baixando")
+    job.update(progress=0.1, speed="1 MB/s")
+    job.update(progress=0.2, speed="2 MB/s")
+    job.update(progress=0.3, speed="3 MB/s")
+    job.update(progress=1.0, speed="4 MB/s")
+    job.update(status="done")
+
+    assert emitted[0] == ("running", 0.0)
+    assert ("running", 1.0) in emitted
+    assert emitted[-1] == ("done", 1.0)
+    assert len(emitted) <= 4
+
+
+def test_cookie_header_for_reads_netscape_cookies(tmp_path: Path) -> None:
+    cfile = tmp_path / "cookies.txt"
+    cfile.write_text(
+        "# Netscape HTTP Cookie File\n"
+        ".example.com\tTRUE\t/\tFALSE\t2147483647\tsession\tabc123\n",
+        encoding="utf-8",
+    )
+    hdr = downloader._cookie_header_for("https://cdn.example.com/stream.m3u8", str(cfile))
+    assert "session=abc123" in hdr
+    assert downloader._cookie_header_for("https://other.org/v.m3u8", str(cfile)) == ""

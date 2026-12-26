@@ -57,6 +57,11 @@ def self_test() -> int:
         lines.append(f"placa de vídeo: {', '.join(gpu.gpus) or 'não identificada'}")
         lines.append(f"codificadores de GPU: {gpu.summary() or 'nenhum (CPU)'}")
     lines += downloader.diagnostics()
+    from .core.paths import is_frozen
+
+    if is_frozen() and not downloader.js_runtimes():
+        ok = False
+        lines.append("FALHA: nenhum runtime JavaScript encontrado (Node.js do Playwright ou Deno)")
     url = os.environ.get("IRIS_TRANSCODE_SELFTEST_URL")
     if url:  # optional online check: analyse a real URL inside the frozen app
         import time
