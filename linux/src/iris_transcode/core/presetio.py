@@ -27,6 +27,7 @@ from .settings import ConvertSettings
 ROOT_TAG = "IrisTranscodePresets"
 FORMAT_VERSION = "1"
 EXCLUDED = {"trim_start", "trim_end", "extra_args"}  # features not offered by the UI
+MAX_PRESET_FILE_BYTES = 2 * 1024 * 1024
 
 
 class PresetFileError(ValueError):
@@ -74,8 +75,11 @@ def export_presets(path: Path | str, presets: list[UserPreset]) -> None:
 
 def import_presets(path: Path | str) -> list[UserPreset]:
     """Read presets from an XML file; raises :class:`PresetFileError` if it is not a preset file."""
+    p = Path(path)
     try:
-        root = ET.parse(str(path)).getroot()
+        if p.stat().st_size > MAX_PRESET_FILE_BYTES:
+            raise PresetFileError("preset file exceeds maximum allowed size (2 MB)")
+        root = ET.parse(str(p)).getroot()
     except (ET.ParseError, OSError) as exc:
         raise PresetFileError(str(exc)) from exc
     if root.tag != ROOT_TAG:

@@ -1051,6 +1051,18 @@ def _cookie_header_for(url: str, cookiefile: str | None) -> str:
         return ""
 
 
+def _sanitize_ffmpeg_headers(headers: dict[str, str]) -> str:
+    """Format HTTP headers for FFmpeg ``-headers``, stripping CR/LF and invalid header names."""
+    lines: list[str] = []
+    for k, v in headers.items():
+        name = str(k).strip()
+        if not name or any(c.isspace() or c == ":" or ord(c) < 32 or ord(c) > 126 for c in name):
+            continue
+        val = str(v).replace("\r", "").replace("\n", "")
+        lines.append(f"{name}: {val}\r\n")
+    return "".join(lines)
+
+
 def _download_direct_ffmpeg(job: Job, opts: DownloadOptions, ffmpeg: Path, scale: tuple[float, float]) -> list[Path]:
     """Fallback for direct stream URLs (HLS/DASH/media) when yt-dlp fails: stream directly through FFmpeg."""
     from .builder import BuildResult
@@ -1079,6 +1091,11 @@ def _download_direct_ffmpeg(job: Job, opts: DownloadOptions, ffmpeg: Path, scale
         _reserved_names.add(str(out).lower())
         reserved.append(str(out).lower())
 
+    from urllib.parse import urlparse
+
+    if urlparse(opts.url).scheme.lower() not in ("http", "https"):
+        raise DownloadFailure(tr("URL inválida para download direto (apenas HTTP/HTTPS)."))
+
     tmp = out.with_name(f"{out.stem}.iris-transcode-tmp.{ext}")
     cmd: list[str] = [str(ffmpeg), "-hide_banner", "-nostdin", "-y"]
     headers = dict(opts.headers)
@@ -1087,11 +1104,12 @@ def _download_direct_ffmpeg(job: Job, opts: DownloadOptions, ffmpeg: Path, scale
         if cookie_val := _cookie_header_for(opts.url, cookiefile):
             headers["Cookie"] = cookie_val
     if headers:
-        hdr_blob = "".join(f"{k}: {v}\r\n" for k, v in headers.items())
-        cmd += ["-headers", hdr_blob]
+        hdr_blob = _sanitize_ffmpeg_headers(headers)
+        if hdr_blob:
+            cmd += ["-headers", hdr_blob]
     if opts.proxy:
         cmd += ["-http_proxy", opts.proxy]
-    cmd += ["-i", opts.url, *out_args, "-progress", "pipe:1", "-nostats", str(tmp)]
+    cmd += ["-protocol_whitelist", "http,https,tcp,tls,crypto", "-i", opts.url, *out_args, "-progress", "pipe:1", "-nostats", str(tmp)]
 
     job.update(progress=lo, message=tr("Baixando via FFmpeg…"), speed="", eta="")
 

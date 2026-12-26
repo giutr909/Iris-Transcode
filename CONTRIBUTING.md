@@ -45,6 +45,10 @@ GPU encoding depends on the graphics card and driver. Reports from different car
 
 Iris Transcode does not accept contributions that circumvent DRM or other technical protection measures.
 
+## Authorship
+
+Commits and pull requests must not include `Co-authored-by` trailers attributing AI tools or bots as co-authors.
+
 ## Style
 
 Python ≥ 3.10, type hints, `ruff` defaults from `pyproject.toml` (line length 120). UI strings are written in Portuguese in the code and translated through `tr()` (`i18n.py` / `i18n_data.py`); new strings need English and Spanish entries.

@@ -17,6 +17,8 @@ Each failed job appends one block to ``<folder>/IrisTranscode-erros.txt``::
 
 from __future__ import annotations
 
+import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -26,6 +28,19 @@ from .jobs import Job
 
 LOG_NAME = "IrisTranscode-erros.txt"
 _lock = threading.Lock()
+_CREDENTIAL_URL_RE = re.compile(r"([a-zA-Z][a-zA-Z0-9+.-]*://)([^/\s:@]+):([^/\s@]+)@")
+_SENSITIVE_PARAM_RE = re.compile(
+    r"([?&](?:token|sig|signature|auth|key|apikey|api_key|access_token|session|cookie|passwd|password|secret)=)([^&\s]+)",
+    re.IGNORECASE,
+)
+
+
+def redact_sensitive(text: str) -> str:
+    """Mask URL credentials and sensitive query parameters before writing logs."""
+    if not text:
+        return text
+    masked = _CREDENTIAL_URL_RE.sub(r"\1***:***@", text)
+    return _SENSITIVE_PARAM_RE.sub(r"\1***", masked)
 
 
 def _when(ts: float) -> str:
@@ -51,17 +66,17 @@ def format_entry(job: Job) -> str:
     rows = [
         f"===== {_when(job.finished_at or time.time())} =====",
         f"{tr('Título')}: {job.title}",
-        f"{tr('Link')}: {job.source or '—'}",
+        f"{tr('Link')}: {redact_sensitive(job.source) if job.source else '—'}",
         f"{tr('Tipo')}: {kind}",
         f"{tr('Minutagem')}: {position}",
         f"{tr('Início')}: {_when(job.started_at)}",
         f"{tr('Erro')}: {_when(job.finished_at)}",
         f"{tr('Código')}: {job.error_code or '—'}",
-        f"{tr('Mensagem')}: {title}",
+        f"{tr('Mensagem')}: {redact_sensitive(title)}",
         f"{tr('Possível causa:')} {job.error_cause}",
     ]
     if detail:
-        rows.append(detail)
+        rows.append(redact_sensitive(detail))
     return "\n".join(rows) + "\n\n"
 
 
@@ -71,4 +86,9 @@ def append(job: Job, folder: Path) -> Path:
     path = folder / LOG_NAME
     with _lock, open(path, "a", encoding="utf-8") as f:
         f.write(format_entry(job))
+    if os.name != "nt":
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
     return path
