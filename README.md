@@ -36,10 +36,10 @@ Version 0.3.0, interface in Portuguese (English and Spanish are also available i
 ## Features
 
 **Download**
-- Video platforms, social networks and 1000+ other sites, plus direct file links, embeds, playlists.
-- **HLS (.m3u8), DASH (.mpd)** and similar protocols, with parallel fragment download.
-- **Browser sniffer** for players that build their stream URL dynamically with JavaScript: Iris Transcode opens the page in your installed Chromium-based browser (via Playwright), you press play, and every HLS/DASH/MP4 request is listed so you can download it (cookies and headers are forwarded).
-- Quality picker (144p → 8K), audio-only (MP3, WAV, AIFF, OGG Vorbis, M4A, Opus, FLAC — every bitrate/quality, sample rate and channels), subtitles, thumbnail, metadata, cookies from your browser, proxy, rate limit.
+- Video platforms, social networks and 1000+ other sites, plus direct file/image links, embeds, playlists.
+- **HLS (.m3u8), DASH (.mpd)** and similar protocols, with parallel fragment download and automatic FFmpeg fallback when native HLS fails.
+- **Browser sniffer** for players that build their stream URL dynamically with JavaScript: Iris Transcode opens the page in your installed Chromium-based browser (via Playwright, with automatic fallback between Edge, Chrome, and Chromium on Windows), you press play, and every HLS/DASH/MP4/audio request is listed so you can download it (cookies, `Authorization`/`Referer` headers, and your Download page options are forwarded).
+- Quality picker (144p → 8K), audio-only (MP3, WAV, AIFF, OGG Vorbis, M4A, Opus, FLAC — every bitrate/quality, sample rate and channels), direct images and social-media image carousels (original format/resolution), subtitles, thumbnail, metadata, cookies from your browser, proxy, rate limit.
 - Optional **convert after download** using the Converter settings.
 
 **Convert** (local files or downloads)
@@ -141,7 +141,7 @@ Grab a build from [Releases](https://github.com/giutr909/Iris-Transcode/releases
 |---|---|---|
 | Windows 10/11 (x64) | ✅ Available, tested | `IrisTranscode-<ver>-windows-x64-setup.exe` (installer, no admin) or `…-windows-x64.zip` (portable: extract and run `IrisTranscode.exe`) |
 | Windows 8.1/10 (32-bit, x86) | ✅ Available — final version 0.3.2, no longer updated; [has limitations](#compatibility) | `IrisTranscode-0.3.2-windows-legacy-x86-setup.exe` (installs as *Iris Transcode Legacy*, next to the x64 edition) or `…-windows-legacy-x86.zip` |
-| Linux (x64) | ✅ Available — version 1.0.0, tested on Ubuntu 22.04 / 24.04 and Debian 12 / 13 | `iris-transcode_1.0.0_amd64.deb` (installer) or `IrisTranscode-1.0.0-linux-x64.tar.gz` (portable) — see [Linux edition](#linux-edition) |
+| Linux (x64) | ✅ Available — version 1.0.3, tested on Ubuntu 22.04 / 24.04 and Debian 12 / 13 | `iris-transcode_1.0.3_amd64.deb` (installer) or `IrisTranscode-1.0.3-linux-x64.tar.gz` (portable) — see [Linux edition](#linux-edition) |
 | macOS (ARM) | 🚧 Not released yet | — |
 
 > Windows SmartScreen may warn about an "unknown publisher" because the executable isn't code-signed: click **More info → Run anyway**.
@@ -153,7 +153,7 @@ source (below). Help testing is welcome — see [CONTRIBUTING.md](CONTRIBUTING.m
 ### Linux edition
 
 ```bash
-sudo apt install ./iris-transcode_1.0.0_amd64.deb   # Ubuntu / Debian (or double-click the file)
+sudo apt install ./iris-transcode_1.0.3_amd64.deb   # Ubuntu / Debian (or double-click the file)
 iris-transcode                                      # or open "Iris Transcode" from the applications menu
 sudo apt remove iris-transcode                      # uninstall (settings in ~/.config/Iris Transcode are kept)
 ```
@@ -165,7 +165,7 @@ sudo apt remove iris-transcode                      # uninstall (settings in ~/.
 - Works on X11 and Wayland. The system tray is used where the desktop provides one. Browser cookies are read through
   the desktop keyring.
 - Settings live in `~/.config/Iris Transcode`. Settings from an old OpenDL install are copied on first launch.
-- Verify the download with `sha256sum -c SHA256SUMS-1.0.0-linux-x64.txt`.
+- Verify the download with `sha256sum -c SHA256SUMS-1.0.3-linux-x64.txt`.
 
 Building, testing on clean distributions and the differences from the Windows code are covered in
 [linux/README.md](linux/README.md) and [linux/docs/ARCHITECTURE.md](linux/docs/ARCHITECTURE.md).
@@ -207,7 +207,7 @@ Full-featured builds (x264, x265, SVT-AV1, VP9, zimg, …) are recommended: [Btb
 
 ## Limits & legal
 
-- **DRM cannot be broken or bypassed.** The app has no decryption code and never tries to remove or get around copy protection. DRM-protected videos are reported as unsupported: *Find in browser* warns as soon as the player uses DRM, and a download of such a stream stops with code `DL-103`.
+- **DRM cannot be broken or bypassed.** The app has no decryption code and never tries to remove or get around copy protection. Encrypted DRM-protected streams cannot be decrypted and stop with code `DL-103`.
 - **MXF and MPEG-1/2 only accept broadcast frame rates (23.976–120 fps).** With *Frame rate* on *Original*, other source rates (e.g. 15 fps screen recordings, 12.5 fps or variable-rate web videos) are converted automatically to the nearest standard rate (15 → 30, 12.5 → 25, 29.87 → 29.97) and a notice is shown.
 - Not available as output: **LXF** (FFmpeg has no muxer; it can be used as input) and **VC-1/WMV 9** (decode only; WMV 7/8 supported).
 - Download only content you own or have permission to download, and respect each site's terms and your local laws. You are responsible for how you use this tool.

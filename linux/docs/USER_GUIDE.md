@@ -67,15 +67,15 @@ download when nothing else is offered.
 
 Plus *Sample rate* and *Channels* (Original, Stereo, Mono).
 
-**Other options** — subtitles (with *Embed*), thumbnail, metadata, whole playlist, HLS via FFmpeg, convert after
-downloading, output folder, and **Find in browser** for protected/dynamic players (ads are skipped; if the player uses DRM protection a warning appears at once, as DRM-protected video cannot be downloaded).
+**Other options** — subtitles (with *Embed*), thumbnail, metadata, whole playlist, HLS via FFmpeg (also used automatically as a fallback when native HLS fails), convert after
+downloading, output folder, and **Find in browser** for dynamic players (ads are skipped; cookies, `Authorization`/`Referer` headers, and your Download page options are forwarded).
 
 **Repeated downloads are never overwritten:** `My video.mp4`, then `My video(2).mp4` … `My video(5).mp4`.
 Playlists are saved in a new folder named after the playlist (Settings → *Create a folder named after the
 playlist*).
 
-**Posts with images / carousels (social media)** — an images-only link asks for confirmation and
-downloads the images in their original format; after *Analyze*, a carousel lists its media (*Post media*) so
+**Posts with images / carousels / direct image URLs** — direct image links (`.jpg`, `.png`, `.webp`…) and images-only
+posts download immediately in their original format and resolution; after *Analyze*, a carousel lists its media (*Post media*) so
 you can download all of them or only the ones you tick.
 
 ## 4. Convert

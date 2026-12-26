@@ -105,10 +105,10 @@ usado automaticamente.
 | **Miniatura** | Salva e embute a capa (não se aplica a WAV/AIFF). |
 | **Metadados** | Grava título, autor, capítulos etc. no arquivo. |
 | **Baixar playlist inteira** | Aparece quando o link é (ou contém) uma playlist. |
-| **HLS via FFmpeg** | Alternativa quando o download nativo de HLS falha. |
+| **HLS via FFmpeg** | Força o uso do FFmpeg para HLS (o app também tenta esse fallback automaticamente se o downloader nativo falhar). |
 | **Converter depois de baixar** | Ao terminar, converte com as configurações atuais da tela Converter. |
 | **Salvar em** | Pasta de destino deste download. |
-| **Buscar no navegador** | Para players protegidos/dinâmicos: abre a página no Edge/Chrome, você dá play e os fluxos de vídeo detectados aparecem numa lista para baixar. Anúncios são ignorados; se o player usar proteção DRM, um aviso aparece na hora (vídeo com DRM não pode ser baixado). |
+| **Buscar no navegador** | Para players protegidos/dinâmicos: abre a página no navegador (Edge/Chrome/Chromium), você dá play e os fluxos de vídeo e áudio detectados aparecem numa lista para baixar (com cookies, cabeçalhos e suas opções da aba Baixar). Anúncios são ignorados. |
 
 ### Nome dos arquivos e downloads repetidos
 
@@ -124,10 +124,10 @@ Meu vídeo(5).mp4     ← 5º download
 Playlists são salvas numa pasta nova com o nome da playlist (`Playlist/01 - Título.mp4`); dá para desligar em
 **Configurações → Download → Criar uma pasta com o nome da playlist**.
 
-### Posts com imagens e carrosséis (redes sociais)
+### Posts com imagens, carrosséis e links diretos de imagem
 
-- **Só imagens:** ao clicar em **Baixar**, uma caixa avisa que o link contém apenas imagens; **OK** baixa as
-  imagens no formato e na resolução originais (JPG, PNG, WebP…), **Cancelar** desiste.
+- **Só imagens / URL direta de imagem:** links diretos (`.jpg`, `.png`, `.webp`…) ou posts só com imagens são
+  baixados diretamente no formato e na resolução originais ao clicar em **Baixar**.
 - **Carrossel (várias mídias):** depois de **Analisar**, aparece a lista *Mídias do post* com miniaturas.
   Marque todas (**Todas**) ou só as que quiser e clique em **Baixar**. Vídeos seguem as opções de qualidade;
   imagens são salvas como estão, numeradas pela posição no post (`Título (2).jpg`).

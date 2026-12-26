@@ -14,12 +14,12 @@ See the [main README](../README.md) for the feature overview, and the user guide
 ## Install
 
 ```bash
-sudo apt install ./iris-transcode_1.0.0_amd64.deb      # Ubuntu / Debian (or double-click the file)
+sudo apt install ./iris-transcode_1.0.3_amd64.deb      # Ubuntu / Debian (or double-click the file)
 iris-transcode                                         # or open "Iris Transcode" from the applications menu
 sudo apt remove iris-transcode                         # uninstall (settings in ~/.config/Iris Transcode are kept)
 ```
 
-Portable, any glibc ≥ 2.35 distribution: extract `IrisTranscode-1.0.0-linux-x64.tar.gz`, run
+Portable, any glibc ≥ 2.35 distribution: extract `IrisTranscode-1.0.3-linux-x64.tar.gz`, run
 `IrisTranscode/IrisTranscode`, and optionally `IrisTranscode/install-portable.sh` to add a menu entry for your user.
 
 FFmpeg, FFprobe and Deno (JavaScript runtime needed by some sites) are bundled in `/opt/iris-transcode/bin`.
@@ -57,7 +57,7 @@ Iris Transcode para **Ubuntu 22.04+ e Debian 12+ (64 bits)** e derivados, portad
 mesmos recursos e a mesma interface. Funciona em X11 e Wayland. Desde a **1.0.0** as edições Linux e Windows x64 têm a
 mesma numeração de versão; o código é uma cópia independente: nada aqui altera as edições Windows.
 
-**Instalar:** `sudo apt install ./iris-transcode_1.0.0_amd64.deb` (ou dois cliques no arquivo) e abra
+**Instalar:** `sudo apt install ./iris-transcode_1.0.3_amd64.deb` (ou dois cliques no arquivo) e abra
 **Iris Transcode** no menu. **Desinstalar:** `sudo apt remove iris-transcode`.
 
 **Compilar:** `python scripts/docker_build.py` (Docker, funciona também no Windows) gera o `.deb` e o `.tar.gz` em
