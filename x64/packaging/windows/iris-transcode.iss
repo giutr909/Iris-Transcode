@@ -72,7 +72,9 @@ const
 function OldUninstaller(): String;
 begin
   Result := '';
-  if not RegQueryStringValue(HKCU, OldAppKey, 'UninstallString', Result) then
+  if IsAdminInstallMode then
+    RegQueryStringValue(HKLM, OldAppKey, 'UninstallString', Result)
+  else if not RegQueryStringValue(HKCU, OldAppKey, 'UninstallString', Result) then
     RegQueryStringValue(HKLM, OldAppKey, 'UninstallString', Result);
 end;
 

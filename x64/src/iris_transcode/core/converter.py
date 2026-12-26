@@ -125,13 +125,16 @@ def _cleanup(result: BuildResult) -> None:
 
 def _cleanup_passlogs(result: BuildResult) -> None:
     for cmd in result.commands:
-        if "-passlogfile" in cmd:
-            base = Path(cmd[cmd.index("-passlogfile") + 1])
-            for f in base.parent.glob(base.name + "*"):
-                try:
-                    f.unlink()
-                except OSError:
-                    pass
+        for flag in ("-passlogfile", "-passlogfile:v"):
+            if flag in cmd:
+                idx = cmd.index(flag)
+                if idx + 1 < len(cmd):
+                    base = Path(cmd[idx + 1])
+                    for f in base.parent.glob(base.name + "*"):
+                        try:
+                            f.unlink()
+                        except OSError:
+                            pass
 
 
 def convert_file(

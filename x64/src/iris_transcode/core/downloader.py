@@ -312,6 +312,11 @@ def _browser_cookie_file(browser: str) -> tuple[Path | None, str]:
 
             jar = extract_cookies_from_browser(browser, profile=_browser_profile_dir(browser))
             jar.save(str(path), ignore_discard=True, ignore_expires=True)
+            if os.name != "nt":
+                try:
+                    os.chmod(path, 0o600)
+                except OSError:
+                    pass
             return path, ""
         except Exception as exc:  # noqa: BLE001
             if path.is_file():
@@ -346,7 +351,8 @@ def looks_like_playlist(url: str) -> bool:
 def _ydl_options_and_cookie_err(opts: DownloadOptions, ffmpeg: Path | None) -> tuple[dict[str, Any], str]:
     outtmpl = f"%(title).150B{SUFFIX_FIELD}.%(ext)s"
     if opts.filename:
-        outtmpl = re.sub(r"[\/:*?\"<>|%]+", "_", opts.filename).strip()[:150] + f"{SUFFIX_FIELD}.%(ext)s"
+        safe_fn = re.sub(r'[\\/:*?"<>|%$~\x00-\x1f]+', "_", opts.filename).strip(" .")[:150] or "video"
+        outtmpl = safe_fn + f"{SUFFIX_FIELD}.%(ext)s"
     elif not opts.playlist_items and (opts.playlist or looks_like_playlist(opts.url)):
         # playlist entries are numbered; with "playlist folder" on they go into "<playlist name>/"
         # (both fields are empty for a single video, so the template collapses to the plain title)
@@ -899,6 +905,9 @@ class UniqueNamePP(PostProcessor):  # type: ignore[misc,valid-type]
 
     def run(self, info: dict[str, Any]):  # noqa: ANN201
         info["iris_suffix"] = ""
+        for pkey in ("playlist_title", "playlist_id"):
+            if str(info.get(pkey) or "").strip() in (".", ".."):
+                info[pkey] = "_"
         planned = Path(self._downloader.prepare_filename(info))
         ext = self.final_ext or info.get("ext") or planned.suffix.lstrip(".")
         stem = planned.with_suffix("")

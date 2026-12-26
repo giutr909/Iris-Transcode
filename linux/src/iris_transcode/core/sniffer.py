@@ -14,6 +14,7 @@ so no extra browser download is needed. ``auto`` picks the first one found.
 
 from __future__ import annotations
 
+import os
 import shutil
 import threading
 import time
@@ -129,6 +130,11 @@ def write_cookie_file(cookies: list[dict], path: Path) -> Path:
             "TRUE" if c.get("secure") else "FALSE", str(exp), c.get("name", ""), c.get("value", ""),
         ]))
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if os.name != "nt":
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
     return path
 
 

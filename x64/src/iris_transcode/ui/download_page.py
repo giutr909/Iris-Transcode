@@ -509,11 +509,26 @@ class DownloadPage(QWidget):
         n = self.media_list.count()
         self.media_lb.setText(tr("Mídias do post: {k} de {n} selecionada(s)", k=len(self._selected_media()), n=n))
 
+    @staticmethod
+    def _fetch_thumb_bytes(url: str, proxy: str = "", max_bytes: int = 10 * 1024 * 1024) -> bytes | None:
+        from urllib.parse import urlparse
+
+        if urlparse(url).scheme.lower() not in ("http", "https"):
+            return None
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        handlers: list[urllib.request.BaseHandler] = []
+        if proxy and proxy.startswith(("http://", "https://")):
+            handlers.append(urllib.request.ProxyHandler({"http": proxy, "https": proxy}))
+        opener = urllib.request.build_opener(*handlers)
+        with opener.open(req, timeout=15) as resp:
+            data = resp.read(max_bytes + 1)
+            return None if len(data) > max_bytes else data
+
     def _load_media_thumb(self, req: int, row: int, url: str) -> None:
         try:
-            r = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(r, timeout=15) as resp:  # noqa: S310 - thumbnail from extractor
-                self.mediaThumbLoaded.emit(req, row, resp.read())
+            data = self._fetch_thumb_bytes(url, self.ctx.config.proxy)
+            if data:
+                self.mediaThumbLoaded.emit(req, row, data)
         except Exception:  # noqa: BLE001
             pass
 
@@ -528,9 +543,9 @@ class DownloadPage(QWidget):
 
     def _load_thumb(self, url: str) -> None:
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=15) as r:  # noqa: S310 - thumbnail from extractor
-                self.thumbLoaded.emit(r.read())
+            data = self._fetch_thumb_bytes(url, self.ctx.config.proxy)
+            if data:
+                self.thumbLoaded.emit(data)
         except Exception:  # noqa: BLE001
             pass
 

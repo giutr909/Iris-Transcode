@@ -65,7 +65,7 @@ def format_entry(job: Job) -> str:
     detail = next((ln for ln in lines if ln.startswith(tr("Detalhe técnico: {d}", d=""))), "")
     rows = [
         f"===== {_when(job.finished_at or time.time())} =====",
-        f"{tr('Título')}: {job.title}",
+        f"{tr('Título')}: {redact_sensitive(job.title)}",
         f"{tr('Link')}: {redact_sensitive(job.source) if job.source else '—'}",
         f"{tr('Tipo')}: {kind}",
         f"{tr('Minutagem')}: {position}",
@@ -84,11 +84,18 @@ def append(job: Job, folder: Path) -> Path:
     """Append the job's error to the log file in ``folder``; returns the log path."""
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / LOG_NAME
-    with _lock, open(path, "a", encoding="utf-8") as f:
-        f.write(format_entry(job))
-    if os.name != "nt":
-        try:
-            os.chmod(path, 0o600)
-        except OSError:
-            pass
+    entry = format_entry(job)
+    with _lock:
+        if os.name != "nt":
+            flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0)
+            fd = os.open(path, flags, 0o600)
+            with os.fdopen(fd, "a", encoding="utf-8") as f:
+                f.write(entry)
+            try:
+                os.chmod(path, 0o600)
+            except OSError:
+                pass
+        else:
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(entry)
     return path
