@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3
+- **Browser sniffer**: removed invasive EME/DRM script injection and blocking confirmation popups; improved `.m3u8` / `.mpd` detection (including URLs with query parameters), lowered audio capture threshold (`16 KB`), ignored HTTP error probes (`>= 400`), forwarded `Authorization` / `Referer` headers, and added automatic browser channel fallback (`msedge` / `chrome` / Chromium).
+- **HLS & direct streams**: automatic retry with FFmpeg HLS downloader when native HLS fails, plus direct FFmpeg stream fallback for captured streams; removed false-positive generic `<ContentProtection>` DRM detection in DASH manifests.
+- **Direct images & UI handoff**: added direct image URL detection/download (`fetch_info` and `download`), removed blocking confirmation popup on image-only links, and forwarded selected quality, container, HLS mode, and metadata options from the Download page to sniffed downloads.
+
 ## 1.0.2
 - Updated `yt-dlp` to `2026.12.12` (with `yt-dlp-ejs` `0.9.0`) for up-to-date site extractors.
 - Fixed browser cookie extraction on Windows for **Opera GX** and **Opera Air** (auto-detects the newest

@@ -550,14 +550,6 @@ class DownloadPage(QWidget):
             QMessageBox.information(self, tr("Baixar"), tr("Selecione ao menos uma mídia do post."))
             return
         images_only = bool(chosen) and all(m["kind"] == "image" for m in chosen)
-        if images_only and (self.info or {}).get("images_only"):
-            answer = QMessageBox.question(
-                self, tr("Somente imagens"),
-                tr("Este link contém apenas imagens ({n}), nenhum vídeo.\n\n"
-                   "Clique em OK para baixar as imagens no formato original.", n=len(chosen)),
-                QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel, QMessageBox.StandardButton.Ok)
-            if answer != QMessageBox.StandardButton.Ok:
-                return
         if not self.ctx.ffmpeg and not images_only:
             QMessageBox.warning(self, "FFmpeg", tr("FFmpeg não encontrado — necessário para juntar vídeo e áudio. Veja Configurações."))
             return
@@ -629,12 +621,16 @@ class DownloadPage(QWidget):
         cfg = self.ctx.config
         opts = DownloadOptions(
             url=m.url, out_dir=Path(self.out.path() or cfg.output_dir), headers=dict(m.headers),
-            cookies_file=str(cookies) if cookies else cfg.cookies_file, proxy=cfg.proxy, rate_limit=cfg.rate_limit,
-            concurrent_fragments=cfg.concurrent_fragments, filename=m.page_title or "video", quality="best",
-            metadata=False, playlist_folder=cfg.playlist_folder, direct=True,
+            cookies_file=str(cookies) if cookies else cfg.cookies_file,
+            cookies_browser="" if cookies else cfg.cookies_browser,
+            proxy=cfg.proxy, rate_limit=cfg.rate_limit,
+            concurrent_fragments=cfg.concurrent_fragments, filename=m.page_title or "video",
+            quality="audio" if self.audio_mode else (self.quality.currentData() or "best"),
+            container=self.container.currentData() or "auto",
+            prefer_ffmpeg_hls=self.hls_ffmpeg.isChecked(),
+            metadata=self.meta_cb.isChecked(), playlist_folder=cfg.playlist_folder, direct=True,
         )
         if self.audio_mode:
-            opts.quality = "audio"
             opts.audio_format = self.audio_fmt.currentData() or "mp3"
             opts.audio_quality = self.audio_q.currentData() or ""
             opts.audio_sample_rate = self.audio_rate.currentData() or "source"

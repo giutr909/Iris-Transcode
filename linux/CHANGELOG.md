@@ -3,6 +3,11 @@
 From 1.0.0 on, the Linux and Windows x64 editions share one version number. For the history of the shared
 features see the [main changelog](../CHANGELOG.md).
 
+## 1.0.3
+- **Browser sniffer**: removed invasive EME/DRM script injection and blocking confirmation popups; improved `.m3u8` / `.mpd` detection (including URLs with query parameters), lowered audio capture threshold (`16 KB`), ignored HTTP error probes (`>= 400`), and forwarded `Authorization` / `Referer` headers.
+- **HLS & direct streams**: automatic retry with FFmpeg HLS downloader when native HLS fails, plus direct FFmpeg stream fallback for captured streams; removed false-positive generic `<ContentProtection>` DRM detection in DASH manifests.
+- **Direct images & UI handoff**: added direct image URL detection/download (`fetch_info` and `download`), removed blocking confirmation popup on image-only links, and forwarded selected quality, container, HLS mode, and metadata options from the Download page to sniffed downloads.
+
 ## 1.0.0
 First major release. **Windows x64 and Linux now share one version number** (the Linux edition jumps from 0.1.0
 to 1.0.0).

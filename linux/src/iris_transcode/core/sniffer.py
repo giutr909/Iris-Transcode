@@ -30,36 +30,21 @@ VIDEO_EXT = (".mp4", ".webm", ".mkv", ".mov", ".m4v", ".flv", ".avi", ".wmv")
 AUDIO_EXT = (".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".flac")
 SEGMENT_EXT = (".ts", ".m4s", ".cmfv", ".cmfa", ".aac.ts")
 MIN_DIRECT_BYTES = 100 * 1024
+MIN_AUDIO_BYTES = 16 * 1024
 # ad servers: their pre-roll clips / manifests are not the page's video
 AD_HOSTS = ("2mdn.net", "doubleclick.net", "googlesyndication.com", "googleadservices.com", "imasdk.googleapis.com",
             "adnxs.com", "adsrvr.org", "pubmatic.com", "springserve.com", "spotxchange.com", "innovid.com", "teads.tv")
 DRM_SYSTEMS = (("widevine", "Widevine"), ("playready", "PlayReady"), ("fps", "FairPlay"), ("fairplay", "FairPlay"),
                ("clearkey", "ClearKey"))
 
-# Runs in every frame before the page's scripts: notes when the player plays encrypted media (Encrypted Media
-# Extensions = DRM). Only a real use counts (MediaKeys attached to a video / "encrypted" event), not a capability probe.
-_DRM_HOOK_JS = """
-(() => {
-  if (window.__irisDrmHook) return;
-  window.__irisDrmHook = true;
-  const mark = () => { window.__irisDrm = window.__irisKeySystem || 'drm'; };
-  try {
-    const ask = navigator.requestMediaKeySystemAccess;
-    if (ask) navigator.requestMediaKeySystemAccess = function (ks) {
-      return ask.apply(this, arguments).then(a => { window.__irisKeySystem = ks; return a; });
-    };
-  } catch (e) {}
-  try {
-    const set = HTMLMediaElement.prototype.setMediaKeys;
-    if (set) HTMLMediaElement.prototype.setMediaKeys = function (mk) { if (mk) mark(); return set.apply(this, arguments); };
-  } catch (e) {}
-  document.addEventListener('encrypted', mark, true);
-})();
-"""
-_DRM_READ_JS = "() => window.__irisDrm || ''"
-
 _AUTOPLAY_JS = """
-() => { document.querySelectorAll('video,audio').forEach(m => { try { m.muted = true; m.play().catch(()=>{}); } catch(e){} }); }
+() => {
+  if (window.__irisAutoplayed) return;
+  window.__irisAutoplayed = true;
+  document.querySelectorAll('video,audio').forEach(m => {
+    try { if (m.paused) { m.muted = true; m.play().catch(()=>{}); } } catch(e){}
+  });
+}
 """
 
 
@@ -92,11 +77,12 @@ def playwright_available() -> bool:
 
 def classify(url: str, content_type: str = "") -> str | None:
     """Kind of media for a captured request (``hls``, ``dash``, ``video``, ``audio``) or ``None``."""
+    low_url = url.lower()
     path = urlparse(url).path.lower()
     ct = content_type.split(";")[0].strip().lower()
-    if path.endswith(".m3u8") or ct in HLS_TYPES:
+    if ".m3u8" in low_url or ct in HLS_TYPES:
         return "hls"
-    if path.endswith(".mpd") or ct == "application/dash+xml":
+    if ".mpd" in low_url or ct == "application/dash+xml":
         return "dash"
     if ".ism/" in path and "manifest" in path:
         return "mss"
@@ -239,6 +225,8 @@ def sniff(
 
         def on_response(resp) -> None:  # noqa: ANN001
             try:
+                if resp.status >= 400:
+                    return
                 url = resp.url
                 if url in seen or url.startswith(("data:", "blob:")) or is_ad(url):
                     return
@@ -247,21 +235,20 @@ def sniff(
                 if not kind:
                     return
                 size = _size_of(hdrs)
-                if kind in ("video", "audio") and 0 < size < MIN_DIRECT_BYTES:
+                min_bytes = MIN_AUDIO_BYTES if kind == "audio" else MIN_DIRECT_BYTES
+                if kind in ("video", "audio") and 0 < size < min_bytes:
                     return
                 seen.add(url)
                 req = resp.request.headers
-                send = {k: req[k] for k in ("referer", "user-agent", "origin") if k in req}
+                send = {k: req[k] for k in ("referer", "user-agent", "origin", "authorization") if k in req}
+                if "referer" not in send and page_url:
+                    send["referer"] = page_url
                 on_found(SniffedMedia(url, kind, hdrs.get("content-type", ""), size, page_url, state["title"],
                                       {k.title(): v for k, v in send.items()}, state["drm"]))
             except Exception:  # noqa: BLE001 - never break the browser loop
                 pass
 
         ctx.on("response", on_response)
-        try:
-            ctx.add_init_script(_DRM_HOOK_JS)
-        except PlaywrightError:
-            pass
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         status(tr("Abrindo página…"))
         try:
@@ -284,13 +271,8 @@ def sniff(
                     for frame in current.frames:
                         try:
                             frame.evaluate(_AUTOPLAY_JS)
-                            ks = "" if state["drm"] else frame.evaluate(_DRM_READ_JS)
                         except PlaywrightError:
                             continue
-                        if ks and not state["drm"]:
-                            state["drm"] = drm_name(str(ks))
-                            if on_drm:
-                                on_drm(state["drm"])
                 current.wait_for_timeout(300)
             except PlaywrightError:
                 time.sleep(0.3)
