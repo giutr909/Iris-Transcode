@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.2
+- Updated `yt-dlp` to `2026.12.12` (with `yt-dlp-ejs` `0.9.0`) for up-to-date site extractors.
+- Fixed browser cookie extraction on Windows for **Opera GX** and **Opera Air** (auto-detects the newest
+  Opera profile under `%APPDATA%\Opera Software` instead of failing on `Opera Stable` only).
+- Public downloads no longer fail across all sites when the configured browser's cookie database is locked,
+  encrypted with DPAPI, or missing; cached cookies are reused when available, and login-protected failures
+  now show clear error codes (`DL-117`, `DL-118`, `DL-119`).
+
 ## 1.0.1
 - Windows x64: **smaller install — about 385 MB instead of 518 MB** (installer about 117 MB instead of 156 MB).
   Nothing changes in features: YouTube now uses the JavaScript runtime that already comes with the browser

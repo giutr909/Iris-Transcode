@@ -736,6 +736,34 @@ _ENTRIES: tuple[tuple[str, str, str], ...] = (
     ("2 passagens", "2-pass", "2 pasadas"),
     ("sem perdas", "lossless", "sin pérdidas"),
     ("a GPU falhou; refazendo na CPU", "the GPU failed; redoing on the CPU", "la GPU falló; rehaciendo en la CPU"),
+    # --- browser cookie errors -------------------------------------------------
+    ("O navegador está aberto e bloqueou a leitura dos cookies.",
+     "The browser is open and locked the cookie database.",
+     "El navegador está abierto y bloqueó la lectura de las cookies."),
+    ("Feche completamente o navegador escolhido em Configurações → Download (incluindo na bandeja do sistema) "
+     "e tente de novo, ou use Firefox, um arquivo cookies.txt ou “Buscar no navegador”.",
+     "Completely close the browser selected in Settings → Download (including in the system tray) and try again, "
+     "or use Firefox, a cookies.txt file or “Find in browser”.",
+     "Cierre por completo el navegador elegido en Configuración → Descarga (incluido en la bandeja del sistema) "
+     "e inténtelo de nuevo, o use Firefox, un archivo cookies.txt o “Buscar en el navegador”."),
+    ("O navegador bloqueou a leitura dos cookies (criptografia do Windows).",
+     "The browser blocked cookie reading (Windows encryption).",
+     "El navegador bloqueó la lectura de las cookies (cifrado de Windows)."),
+    ("Versões recentes do Chrome e Edge impedem a leitura direta de cookies no Windows. Em Configurações → "
+     "Download, use Firefox, Opera (fechado), um arquivo cookies.txt ou “Buscar no navegador”.",
+     "Recent versions of Chrome and Edge block direct cookie reading on Windows. In Settings → Download, use "
+     "Firefox, Opera (closed), a cookies.txt file or “Find in browser”.",
+     "Las versiones recientes de Chrome y Edge impiden la lectura directa de cookies en Windows. En Configuración → "
+     "Descarga, use Firefox, Opera (cerrado), un archivo cookies.txt o “Buscar en el navegador”."),
+    ("Banco de cookies do navegador não encontrado.",
+     "Browser cookie database not found.",
+     "No se encontró la base de datos de cookies del navegador."),
+    ("O navegador escolhido em Configurações → Download não foi encontrado ou nunca foi aberto. Escolha outro "
+     "navegador, defina como “Nenhum” ou use um arquivo cookies.txt.",
+     "The browser selected in Settings → Download was not found or has never been opened. Choose another browser, "
+     "set it to “None” or use a cookies.txt file.",
+     "No se encontró el navegador elegido en Configuración → Descarga o nunca se ha abierto. Elija otro navegador, "
+     "seleccione “Ninguno” o use un archivo cookies.txt."),
 )
 
 TABLES: dict[str, dict[str, str]] = {
