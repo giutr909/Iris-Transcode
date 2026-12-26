@@ -20,12 +20,14 @@ src/iris_transcode/
 │   ├── presetio.py        User presets ↔ XML (<IrisTranscodePresets>)
 │   ├── sniffer.py         Playwright network sniffer (HLS/DASH/direct media + cookie export)
 │   ├── jobs.py            Job + JobQueue: limit (0 = unlimited), pause/resume, cancel, error codes
+│   ├── updater.py         GitHub Releases updater: Ed25519 manifest verification + SHA-256 download check
 │   ├── config.py, paths.py   Persistent config in the user data dir
 └── ui/                    PySide6 widgets
     ├── context.py         AppContext: config, FFmpeg capabilities, job queue → Qt signals
     ├── convert_options.py Options panel (cascading container → codec → profile → pixel format)
     ├── convert_page.py / download_page.py / queue_page.py / settings_page.py
     ├── sniffer_dialog.py  Browser sniffer UI
+    ├── update_dialog.py   Verified update notes + installer download dialog
     └── theme.py           Dark/light QSS
 ```
 
@@ -39,4 +41,5 @@ src/iris_transcode/
 - **Pause/resume.** `Job.pause()` clears an event: queued jobs are skipped by `JobQueue._pump`, the yt-dlp progress hook blocks in `Job.wait_if_paused()`, and `converter.run_commands` suspends the FFmpeg process (`NtSuspendProcess` on Windows, `SIGSTOP` elsewhere).
 - **Errors.** Every exception that ends a job goes through `errors.classify()`; the job keeps `error_code` / `error_cause` and the queue calls `on_failed` (used for the TXT log).
 - **Duplicate names.** `UniqueNamePP` runs at yt-dlp's `video` stage (just before the file name is computed) and fills the `%(iris_suffix)s` template field with `(N)`; names in use by running downloads are reserved.
+- **Updates.** `core/updater.py` queries the public GitHub Releases API over TLS ≥ 1.2 (`certifi`) with an explicit host allowlist, verifies `SHA256SUMS.json` against the embedded Ed25519 public key (`RELEASE_PUBLIC_KEY_PEM`, fail-closed), prevents version downgrades, and validates exact byte size + SHA-256 before atomically saving the installer.
 - **DRM.** Not supported by design: no decryption code exists in this project.

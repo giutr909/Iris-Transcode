@@ -54,6 +54,7 @@ Version 0.3.0, interface in Portuguese (English and Spanish are also available i
 - Scan type: **progressive** or **interlaced (TFF / BFF)** — e.g. 1080i50 in H.264, ProRes, XDCAM, XAVC, AVC-Intra, MPEG-2 and DV; interlaced sources are **deinterlaced** automatically (bwdif) for progressive output. Codecs without interlaced support (HEVC, AV1, VP9, DNxHR…) show the option greyed out.
 - Colour: **Rec.709, Rec.2020, DCI-P3, sRGB**, Limited/Full range, **HDR → SDR tone mapping** (Hable, Mobius, Reinhard…).
 - Quick presets plus your own presets, saved in the app and importable/exportable as XML.
+- **Secure updates**: checks GitHub Releases automatically (or via Settings → Updates) using **Ed25519** signed manifests and **SHA-256** verification before opening any downloaded installer, with no secrets or tokens in the app.
 
 Options your FFmpeg build can't encode are greyed out automatically. The full matrix is in [docs/FORMATS.md](x64/docs/FORMATS.md).
 

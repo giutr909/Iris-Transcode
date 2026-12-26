@@ -3,6 +3,11 @@
 From 1.0.0 on, the Linux and Windows x64 editions share one version number. For the history of the shared
 features see the [main changelog](../CHANGELOG.md).
 
+## 1.0.5
+- **Secure update checker**: automatic startup check and manual check under **Settings → Updates** using public **GitHub Releases** (zero tokens or secrets embedded in the app).
+- **Cryptographic verification (Ed25519 + SHA-256)**: *fail-closed* verification of `SHA256SUMS.json` + `SHA256SUMS.json.sig` (RFC 8032), strict HTTPS transport (TLS ≥ 1.2 + GitHub host allowlist), anti-downgrade SemVer checks, and streaming SHA-256 + size validation of downloaded `.deb` / `.tar.gz` packages.
+- **Offline release signing tool**: added `scripts/sign_release.py` (`init`, `sign`, `verify`) with encrypted private keys stored outside the Git repository.
+
 ## 1.0.4
 - **Performance & stability**: throttled queue progress updates (~100 ms), single-window Sniffer guard, and 4-worker thumbnail pool.
 - **Direct FFmpeg fallback & cookies**: forwards `Cookie:` header in direct FFmpeg fallback; ported safe browser cookie resolution (`DL-117`, `DL-118`, `DL-119`) from Windows x64.

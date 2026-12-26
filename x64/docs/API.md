@@ -764,6 +764,58 @@ media. Returns the path of a cookies.txt exported from the browser session (or `
 
 Write Playwright cookies as a Netscape cookies.txt that yt-dlp can read.
 
+## `iris_transcode.core.updater`
+
+Secure GitHub Releases updater with Ed25519 manifest verification and SHA-256 asset checking.
+
+### class `UpdateCancelled`
+
+Raised when a download is cancelled by the user.
+
+
+### class `UpdateError`
+
+Base error for update checks and downloads.
+
+
+### class `UpdateInfo`
+
+Verified metadata about an available update.
+
+
+### class `UpdateSecurityError`
+
+Raised when cryptographic verification, URL allowlist, or integrity checks fail.
+
+
+### `check_for_update(current_version: str = 1.0.5, *, public_key_pem: str = \n-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAoCmvdW4USq810BlTnYbzMlNL+EQjSmT9HUqnKIdttKk=\n-----END PUBLIC KEY-----\n, timeout: float = 10.0) -> UpdateInfo | None`
+
+Query GitHub latest release, verify Ed25519 signature, and return UpdateInfo if newer.
+
+### `download_and_verify(info: UpdateInfo, dest_dir: Path | None = None, *, on_progress: Callable[[int, int], None] | None = None, cancel: threading.Event | None = None, timeout: float = 30.0) -> Path`
+
+Download ``info.asset_url`` into ``dest_dir``, verify size and SHA-256, and atomically rename.
+
+### `is_newer(remote: str, current: str) -> bool`
+
+Return True only when ``remote`` is strictly greater than ``current``.
+
+### `parse_version(tag: str) -> tuple[int, int, int]`
+
+Parse strict SemVer ``MAJOR.MINOR.PATCH`` (optional leading ``v``).
+
+### `select_asset(files: dict, assets: list[dict], *, plat: str | None = None, arch: str | None = None) -> tuple[str, str, str, int] | None`
+
+Choose the best signed installer/archive for this OS/architecture.
+
+### `validate_url(url: str, *, require_release_page: bool = False) -> str`
+
+Ensure ``url`` uses HTTPS and targets an allowlisted GitHub host.
+
+### `verify_manifest_signature(manifest_bytes: bytes, sig_bytes: bytes, public_key_pem: str = \n-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAoCmvdW4USq810BlTnYbzMlNL+EQjSmT9HUqnKIdttKk=\n-----END PUBLIC KEY-----\n) -> dict`
+
+Verify Ed25519 signature over ``manifest_bytes`` and validate manifest schema/repo.
+
 ## `iris_transcode.i18n`
 
 Minimal translation layer: Portuguese source strings are the keys, English/Spanish tables translate them.
@@ -916,6 +968,7 @@ Shared application state for the UI (config, FFmpeg, job queue).
 
 State shared by all pages: configuration, FFmpeg location/capabilities and the job queue.
 
+- **`check_updates(manual: bool = False) -> None`** (método) — Check GitHub Releases in a background thread (signed Ed25519 manifest).
 - **`output_dir`** (propriedade) — Default output folder.
 - **`redetect_gpu() -> None`** (método) — Run the GPU encoder tests again (Settings → “Detectar novamente”, e.g. after a driver update).
 - **`refresh_ffmpeg() -> None`** (método) — Locate FFmpeg again and detect its capabilities in the background.
@@ -1069,3 +1122,13 @@ Register the bundled fonts and make Plus Jakarta Sans the application font (need
 ### `stylesheet(theme: str = light) -> str`
 
 Qt stylesheet for the ``light`` or ``dark`` theme (also draws the arrow / “…” glyphs).
+
+## `iris_transcode.ui.update_dialog`
+
+Update notification & verified download dialog.
+
+### class `UpdateDialog`
+
+Shows release notes, downloads the installer, and verifies SHA-256 before opening.
+
+- **`closeEvent(e) -> None`** (método) — closeEvent(self, arg__1: PySide6.QtGui.QCloseEvent, /) -> None

@@ -52,6 +52,7 @@
 - Varredura: **progressiva** ou **entrelaçada (TFF / BFF)** — ex.: 1080i50 em H.264, ProRes, XDCAM, XAVC, AVC-Intra, MPEG-2 e DV; origens entrelaçadas são **desentrelaçadas** automaticamente (bwdif) quando a saída é progressiva. Codecs sem suporte a entrelaçado (HEVC, AV1, VP9, DNxHR…) mostram a opção desabilitada.
 - Cor: **Rec.709, Rec.2020, DCI-P3, sRGB**, níveis Limited/Full, **tone mapping HDR → SDR**.
 - Predefinições rápidas e predefinições próprias, salvas no app e importáveis/exportáveis em XML.
+- **Atualizações seguras**: verifica automaticamente (ou em Configurações → Atualizações) novos releases no GitHub usando manifesto assinado com **Ed25519** e checagem **SHA-256** do instalador antes de abri-lo, sem nenhum token ou segredo embutido no app.
 
 O que o seu FFmpeg não consegue codificar aparece desabilitado. A matriz completa está em [docs/FORMATS.md](x64/docs/FORMATS.md).
 

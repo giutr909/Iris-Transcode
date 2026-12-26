@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5
+- **Secure update checker (Windows x64 & Linux)**: automatic startup check and manual check under **Settings → Updates** using public **GitHub Releases** (zero tokens or secrets embedded in the app).
+- **Cryptographic verification (Ed25519 + SHA-256)**: *fail-closed* verification of `SHA256SUMS.json` signed with Ed25519 (RFC 8032, `SHA256SUMS.json.sig`), strict HTTPS transport (TLS ≥ 1.2 + GitHub host allowlist), anti-downgrade SemVer checks, and streaming SHA-256 + exact size validation of the downloaded installer before opening it.
+- **Offline release signing tool**: added `scripts/sign_release.py` (`init`, `sign`, `verify`) storing the encrypted private key outside the Git repository.
+
 ## 1.0.4
 - **Performance & stability**: throttled queue progress updates (~100 ms) for smoother UI during simultaneous jobs; prevented duplicate Sniffer browser windows (focuses the open one instead); bounded carousel thumbnail downloads with a 4-worker thread pool.
 - **Direct FFmpeg fallback**: session cookies from `cookies.txt` or browser extraction are now forwarded in the `Cookie:` header when streaming directly via FFmpeg.
