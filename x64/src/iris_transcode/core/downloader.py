@@ -579,6 +579,25 @@ def fetch_info(opts: DownloadOptions, ffmpeg: Path | None = None) -> dict[str, A
             with yt_dlp.YoutubeDL(o) as ydl:
                 info = ydl.extract_info(opts.url, download=False)
     except (DownloadError, FileNotFoundError) as exc:
+        if isinstance(exc, DownloadError) and (img := _probe_direct_image(opts.url, opts)):
+            title, _ext = img
+            media_item = {"index": 1, "kind": "image", "url": opts.url, "thumb": opts.url,
+                          "entry": None, "title": title, "headers": dict(opts.headers)}
+            return {
+                "title": title,
+                "uploader": "",
+                "duration": 0,
+                "thumbnail": opts.url,
+                "extractor": "DirectImage",
+                "is_playlist": False,
+                "count": 1,
+                "heights": [],
+                "formats": [],
+                "drm": False,
+                "playlist_available": False,
+                "media": [media_item],
+                "images_only": True,
+            }
         raise _maybe_cookie_failure(exc, cookie_err) from exc
     if not info:
         raise DownloadFailure(tr("Nenhuma informação retornada."))
@@ -913,6 +932,33 @@ def image_ext(url: str, content_type: str | None = None) -> str:
     return ext if ext in IMAGE_EXTS else "jpg"
 
 
+def _probe_direct_image(url: str, opts: DownloadOptions) -> tuple[str, str] | None:
+    """Return ``(title, ext)`` if ``url`` points directly to an image (by URL or HTTP Content-Type)."""
+    import urllib.request
+    from urllib.parse import parse_qs, unquote, urlparse
+
+    u = urlparse(url)
+    if u.scheme not in ("http", "https"):
+        return None
+    name_part = unquote(Path(u.path).stem) or u.netloc or "image"
+    fmt = (parse_qs(u.query).get("format") or [""])[0].lower()
+    path_ext = Path(u.path).suffix.lstrip(".").lower()
+    if fmt in IMAGE_EXTS:
+        return name_part, fmt
+    if path_ext in IMAGE_EXTS:
+        return name_part, path_ext
+    headers = {"User-Agent": "Mozilla/5.0", **opts.headers}
+    try:
+        req = urllib.request.Request(url, headers=headers, method="HEAD")
+        with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310
+            ct = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if ct in _IMAGE_TYPES or ct.startswith("image/"):
+                return name_part, image_ext(url, ct)
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 def _safe_name(text: str) -> str:
     return re.sub(r"[\\/:*?\"<>|\x00-\x1f]+", "_", text).strip(" .")[:150] or "image"
 
@@ -1004,8 +1050,16 @@ def download(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale: tuple[
     try:
         return _download_ytdlp(job, opts, ffmpeg, scale)
     except DownloadFailure as exc:
-        if job.cancel_event.is_set() or not _NO_VIDEO.search(str(exc)):
+        if job.cancel_event.is_set():
             raise
+        msg = str(exc)
+        if not (_NO_VIDEO.search(msg) or "unsupported url" in msg.lower()):
+            raise
+        if img := _probe_direct_image(opts.url, opts):
+            title, _ext = img
+            item = {"index": 1, "kind": "image", "url": opts.url, "thumb": opts.url,
+                    "entry": None, "title": opts.filename or title, "headers": dict(opts.headers)}
+            return _download_post(job, replace(opts, media_items=[item]), ffmpeg, scale)
         job.update(message=tr("Procurando imagens…"))
         try:
             items, _title = list_post_media(opts, ffmpeg)
@@ -1015,6 +1069,63 @@ def download(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale: tuple[
         if not images:
             raise
         return _download_post(job, replace(opts, media_items=images), ffmpeg, scale)
+
+
+def _download_direct_ffmpeg(job: Job, opts: DownloadOptions, ffmpeg: Path, scale: tuple[float, float]) -> list[Path]:
+    """Fallback for direct stream URLs (HLS/DASH/media) when yt-dlp fails: stream directly through FFmpeg."""
+    from .builder import BuildResult
+    from .converter import ConvertError, run_commands
+
+    opts.out_dir.mkdir(parents=True, exist_ok=True)
+    lo, hi = scale
+    audio = opts.quality == "audio"
+    if audio and opts.audio_format not in ("", "best"):
+        ext, enc_args = audio_encode_args(opts.audio_format, opts.audio_quality, opts.audio_sample_rate, opts.audio_channels)
+        out_args = ["-vn", *enc_args]
+    elif audio:
+        ext = "m4a"
+        out_args = ["-vn", "-c:a", "copy"]
+    else:
+        ext = opts.container if opts.container != "auto" else "mp4"
+        out_args = ["-c", "copy"]
+        if ext == "mp4":
+            out_args += ["-movflags", "+faststart"]
+
+    base = _safe_name(opts.filename or "video")
+    reserved: list[str] = []
+    with _names_lock:
+        suffix = unique_suffix(opts.out_dir / base, ext)
+        out = opts.out_dir / f"{base}{suffix}.{ext}"
+        _reserved_names.add(str(out).lower())
+        reserved.append(str(out).lower())
+
+    tmp = out.with_name(f"{out.stem}.iris-transcode-tmp.{ext}")
+    cmd: list[str] = [str(ffmpeg), "-hide_banner", "-nostdin", "-y"]
+    if opts.headers:
+        hdr_blob = "".join(f"{k}: {v}\r\n" for k, v in opts.headers.items())
+        cmd += ["-headers", hdr_blob]
+    if opts.proxy:
+        cmd += ["-http_proxy", opts.proxy]
+    cmd += ["-i", opts.url, *out_args, "-progress", "pipe:1", "-nostats", str(tmp)]
+
+    job.update(progress=lo, message=tr("Baixando via FFmpeg…"), speed="", eta="")
+
+    def on_progress(frac: float, speed: str) -> None:
+        job.update(progress=lo + (hi - lo) * frac, speed=speed)
+
+    try:
+        try:
+            run_commands(BuildResult([cmd], tmp), 0.0, on_progress, job.cancel_event, job.is_paused)
+        except ConvertError as exc:
+            if job.cancel_event.is_set():
+                raise Cancelled() from exc
+            last = str(exc).splitlines()[-1] if str(exc) else ""
+            raise DownloadFailure(last or str(exc)) from exc
+        os.replace(tmp, out)
+        return [out]
+    finally:
+        tmp.unlink(missing_ok=True)
+        release_names(reserved)
 
 
 def _download_ytdlp(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale: tuple[float, float]) -> list[Path]:
@@ -1096,7 +1207,20 @@ def _download_ytdlp(job: Job, opts: DownloadOptions, ffmpeg: Path | None, scale:
     except (DownloadError, FileNotFoundError, Cancelled) as exc:
         if job.cancel_event.is_set():
             raise Cancelled() from exc
-        drm = stream_drm(opts.url, o) if opts.direct and "drm" not in str(exc).lower() else ""
+        low_err = str(exc).lower()
+        if isinstance(exc, DownloadError) and ffmpeg and not opts.prefer_ffmpeg_hls and (
+            opts.direct or ".m3u8" in opts.url.lower()
+            or any(k in low_err for k in ("hls", "m3u8", "fragment", "mpegurl"))
+        ):
+            return _download_ytdlp(job, replace(opts, prefer_ffmpeg_hls=True), ffmpeg, scale)
+        if isinstance(exc, DownloadError) and opts.direct and ffmpeg and any(
+            k in low_err for k in ("unsupported url", "no video formats", "unable to extract", "hls", "m3u8")
+        ):
+            try:
+                return _download_direct_ffmpeg(job, opts, ffmpeg, scale)
+            except DownloadFailure:
+                pass
+        drm = stream_drm(opts.url, o) if opts.direct and "drm" not in low_err else ""
         if drm:  # yt-dlp misses some DRM'd HLS (SAMPLE-AES + Widevine/PlayReady/FairPlay) and FFmpeg fails obscurely
             raise DownloadFailure(f"{exc}\nThis video is DRM protected ({drm})") from exc
         raise _maybe_cookie_failure(exc, cookie_err) from exc
@@ -1125,7 +1249,6 @@ _DRM_IN_MANIFEST = (
     (re.compile(r"(?i)9a04f079-9840-4286-ab92-e65be0885f95|com\.microsoft\.playready"), "PlayReady"),
     (re.compile(r"(?i)URI=\"skd://|com\.apple\.streamingkeydelivery"), "FairPlay"),
     (re.compile(r"(?i)#EXT-X-(?:SESSION-)?KEY:[^\n]*METHOD=SAMPLE-AES[^\n]*KEYFORMAT=\"(?!identity\")"), "DRM"),
-    (re.compile(r"(?i)<(?:\w+:)?ContentProtection\b"), "DRM"),
 )
 
 

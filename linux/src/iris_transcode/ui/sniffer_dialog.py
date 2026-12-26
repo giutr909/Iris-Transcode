@@ -13,7 +13,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QMessageBox,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -80,7 +79,7 @@ class SnifferDialog(QDialog):
         self.table.setColumnWidth(1, 90)
         self.table.itemDoubleClicked.connect(lambda _i: self._download())
         lay.addWidget(self.table, 1)
-        tip = QLabel(tr("Dica: manifestos HLS (.m3u8) e DASH (.mpd) costumam ser a melhor opção. Conteúdo com DRM não pode ser baixado."))
+        tip = QLabel(tr("Dica: manifestos HLS (.m3u8) e DASH (.mpd) costumam ser a melhor opção."))
         tip.setObjectName("muted")
         tip.setWordWrap(True)
         lay.addWidget(tip)
@@ -149,14 +148,6 @@ class SnifferDialog(QDialog):
         m = self._selected()
         if not m:
             return
-        if self.drm:
-            answer = QMessageBox.question(
-                self, tr("Conteúdo protegido por DRM"),
-                tr("O player desta página reproduz o vídeo com proteção DRM ({d}). O fluxo é criptografado: o "
-                   "download vai falhar e o arquivo não pode ser convertido.\n\nEnviar para a fila mesmo assim?", d=self.drm),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
-            if answer != QMessageBox.StandardButton.Yes:
-                return
         self._pending = m
         if self.worker.isRunning():
             self.status.setText(tr("Encerrando navegador para exportar os cookies da sessão…"))
